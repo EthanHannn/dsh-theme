@@ -225,7 +225,7 @@ test("legacy fine controls migrate from the selected family and remain stable af
     const { api, raw } = load(JSON.stringify(saved));
     const doc = api.readDocument();
     assert.equal(doc.version, 8);
-    assert.deepEqual(JSON.parse(JSON.stringify(doc.appearance)), { header:false, character:false, props:false, pal:false, headerRange:"extend" });
+  assert.deepEqual(JSON.parse(JSON.stringify(doc.appearance)), { header:false, character:false, props:false, pal:false, headerRange:"extend", composerStatus:true, iconsAndSeals:true });
     assert.deepEqual(JSON.parse(JSON.stringify(api.normalizeDocument(doc))), JSON.parse(JSON.stringify(doc)));
     assert.equal(JSON.parse(raw()).version, 8);
     const restored = load(raw()).api;
@@ -1311,7 +1311,7 @@ test("fine controls expose shared header range and reset only global controls", 
   const reset = button(tree, "恢复默认");
   assert.equal(reset.props.title, "恢复所有主题的精细控制默认值");
   reset.props.onClick();
-  assert.deepEqual(JSON.parse(JSON.stringify(api.readDocument().appearance)), { header:true, character:true, props:true, pal:true, headerRange:"extend" });
+  assert.deepEqual(JSON.parse(JSON.stringify(api.readDocument().appearance)), { header:true, character:true, props:true, pal:true, headerRange:"extend", composerStatus:true, iconsAndSeals:true });
   assert.equal(api.settingsFor("naruto").wallpaper, "soft");
   assert.equal(api.settingsFor("naruto").mode, "dark");
   assert.equal(JSON.stringify(api.settingsFor("naruto").artwork), artwork);
@@ -1645,4 +1645,96 @@ test("ThemeCollections creates, renames, and deletes custom rotation lists inlin
   btn(tree, "确认删除").props.onClick();
   assert.equal(api.readDocument().rotation.lists.length, 0);
   assert.equal(api.readDocument().rotation.activeList, api.BUILTIN_LIST_MULTI);
+});
+
+test("rotation.sceneInterval normalizes, persists, and uniformly overrides per-theme scene dwell only during theme rotation", () => {
+  const { api, raw } = load(null);
+  assert.equal(api.readDocument().rotation.sceneInterval, null);
+  api.writeRotation({ enabled:true, pool:["naruto", "gundam"], mode:"cycle", interval:30, sceneInterval:2 });
+  assert.equal(load(raw()).api.readDocument().rotation.sceneInterval, 2);
+  assert.equal(api.normalizeDocument({ version:8, rotation:{ sceneInterval:0 } }).rotation.sceneInterval, null);
+  assert.equal(api.normalizeDocument({ version:8, rotation:{ sceneInterval:"bad" } }).rotation.sceneInterval, null);
+
+  // 播完再换 + sceneInterval: 2 覆盖单主题 15 分钟设定，两图 4 分钟切换，单图 gundam 停留 2 分钟。
+  const time = fakeClock();
+  const doc = {
+    selected:{ family:"naruto" },
+    rotation:{ enabled:true, pool:["naruto", "gundam"], interval:30, sceneInterval:2, order:"sequence", mode:"cycle" },
+    families:{ naruto:{ artwork:{ enabled:true, pool:["original", "rain"], interval:15, order:"sequence" } }, gundam:{ artwork:{ enabled:false, pool:["original"], interval:10, order:"sequence" } } },
+  };
+  const events = [];
+  const clock = api.createRotationClock({
+    read:() => doc,
+    onAdvance:(kind) => { events.push(kind); if (kind === "theme") doc.selected.family = doc.selected.family === "naruto" ? "gundam" : "naruto"; },
+    blocked:() => false, now:time.now, schedule:time.schedule, cancel:time.cancel,
+  });
+  time.advance(120000);
+  assert.deepEqual(events, ["artwork"]);
+  time.advance(120000);
+  assert.deepEqual(events, ["artwork", "theme"]);
+  time.advance(120000);
+  assert.deepEqual(events, ["artwork", "theme", "theme"]);
+  clock.destroy();
+
+  // 到点就换：sceneInterval: 3 且窗口 10 分钟 -> 2 张图播 6 分钟提前切；若设 10 分钟与窗口 5 分钟 -> 仍受窗口上限均分为 2.5 分钟。
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(api.rotationProgram({ selected:{ family:"naruto" }, rotation:{ enabled:true, pool:["naruto", "gundam"], interval:10, sceneInterval:3, mode:"fixed" }, families:{ naruto:{ artwork:{ enabled:true, pool:["original", "rain"], interval:30 } } } }))),
+    { family:"naruto", dwell:3, units:2, theme:true },
+  );
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(api.rotationProgram({ selected:{ family:"naruto" }, rotation:{ enabled:true, pool:["naruto", "gundam"], interval:5, sceneInterval:10, mode:"fixed" }, families:{ naruto:{ artwork:{ enabled:true, pool:["original", "rain"], interval:1 } } } }))),
+    { family:"naruto", dwell:2.5, units:2, theme:true },
+  );
+  // 主题轮换关闭时，sceneInterval 不影响同主题内部插图轮换。
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(api.rotationProgram({ selected:{ family:"naruto" }, rotation:{ enabled:false, pool:["naruto", "gundam"], interval:30, sceneInterval:2, mode:"cycle" }, families:{ naruto:{ artwork:{ enabled:true, pool:["original", "rain"], interval:15 } } } }))),
+    { family:"naruto", dwell:15, units:null, theme:false },
+  );
+});
+
+test("ThemeCollections exposes scene duration selector in multi-theme rotation and hints override in artwork tab", () => {
+  const renderer = elementRenderer();
+  const entries = variantCatalog();
+  entries[1].artworks = [{ id:"field", names:{ zh:"原野", en:"Field" }, modes:{ light:{}, dark:{} } }];
+  const saved = {
+    version:8,
+    selected:{ family:"naruto", mode:"dark", style:"vivid" },
+    rotation:{ enabled:true, activeList:"list-1", mode:"cycle", interval:30, order:"sequence", lists:[{ id:"list-1", name:"测试", pool:["naruto", "gundam"] }] },
+  };
+  const { api } = load(JSON.stringify(saved), false, renderer.reactApi, { catalog:entries });
+  const props = { draft:{ family:"naruto", ...api.settingsFor("naruto"), mode:"dark" }, update() {}, nextTheme() {}, text:(zh) => zh, t:(key) => key };
+  const render = () => renderer.render(api.ThemeCollections, props);
+  const labelSelect = (tree, labelText) => {
+    const lbl = renderer.find(tree, (node) => node.type === "label" && node.children?.[0] === labelText);
+    return lbl ? renderer.find(lbl, (node) => node.type === "select") : undefined;
+  };
+  let tree = render();
+  // 播完再换：隐藏「主题上限」，显示可用「单图时长」且默认值为 ""（跟随各主题）。
+  assert.equal(labelSelect(tree, "主题上限"), undefined);
+  const sceneSelect = labelSelect(tree, "单图时长");
+  assert.ok(sceneSelect);
+  assert.equal(sceneSelect.props.value, "");
+  sceneSelect.props.onChange({ target:{ value:"2" } });
+  assert.equal(api.readDocument().rotation.sceneInterval, 2);
+
+  // 切到「到点就换」：同时展示「主题上限」和「单图时长」。
+  tree = render();
+  labelSelect(tree, "播法").props.onChange({ target:{ value:"fixed" } });
+  tree = render();
+  assert.ok(labelSelect(tree, "主题上限"));
+  assert.ok(labelSelect(tree, "单图时长"));
+
+  // 切到「同主题图片」页签：显示统一单图时长的覆盖提示；改回「跟随各主题」后提示消失。
+  const tab = (tTree, id) => renderer.find(tTree, (node) => node.props?.role === "tab" && node.props.id?.endsWith(`-${id}`));
+  tab(tree, "artwork").props.onClick();
+  tree = render();
+  assert.ok(renderer.find(tree, (node) => node.props?.className === "dsh-theme-collection-note" && String(node.children?.[0]).includes("每图 2 分钟")));
+  tab(tree, "themes").props.onClick();
+  tree = render();
+  labelSelect(tree, "单图时长").props.onChange({ target:{ value:"" } });
+  assert.equal(api.readDocument().rotation.sceneInterval, null);
+  tree = render();
+  tab(tree, "artwork").props.onClick();
+  tree = render();
+  assert.equal(renderer.find(tree, (node) => node.props?.className === "dsh-theme-collection-note" && String(node.children?.[0]).includes("统一设为每图")), undefined);
 });

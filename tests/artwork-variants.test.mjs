@@ -60,6 +60,11 @@ test("invalid variants fail the build instead of shipping broken selections", ()
 
 test("variant image bytes survive the catalog chunk and restore cycle", async () => {
   const { family, helpers } = fixture();
+  Object.assign(family.artworks[0].decor, {
+    placeholders:{ zh:["雨声正好。"], en:["Listen to the rain."] },
+    composerState:{ dark:{ shimmer:"#eeaa55" } },
+    deliverableSeal:{ zh:"雨", en:"RAIN" },
+  });
   const catalog = [{ id:family.id, artworks:buildArtworkVariants(family, helpers) }];
   const { source, chunks } = bundleCatalog(catalog);
   assert.ok(!source.includes("data:image/"));
@@ -72,4 +77,7 @@ test("variant image bytes survive the catalog chunk and restore cycle", async ()
   const restored = vm.runInNewContext(source, { require });
   await restored.loadAssets();
   assert.deepEqual(JSON.parse(JSON.stringify(restored)), catalog);
+  for (const key of ["placeholders", "composerState", "deliverableSeal"]) {
+    assert.deepEqual(catalog[0].artworks[0].decor[key], family.artworks[0].decor[key]);
+  }
 });

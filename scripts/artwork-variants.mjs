@@ -1,6 +1,12 @@
 const layoutKeys = ["wallpaperSize", "wallpaperPosition", "heroTranslate", "heroMaxWidth"];
 
-// 变体只携带图片与构图，主题配色仍由原来的皮肤提供。
+export function interfaceDecor(decor) {
+  return Object.fromEntries(["placeholders", "composerState", "deliverableSeal"]
+    .filter((key) => decor?.[key] !== undefined)
+    .map((key) => [key, decor[key]]));
+}
+
+// 场景可覆盖构图和界面装饰，主体配色沿用原皮肤。
 export function buildArtworkVariants(family, { assetValue, dimensions, pals, headerTokens }) {
   if (family.artworks === undefined) return [];
   if (!Array.isArray(family.artworks) || !(family.styles ?? ["minimal", "vivid"]).includes("vivid")) {
@@ -42,7 +48,7 @@ export function buildArtworkVariants(family, { assetValue, dimensions, pals, hea
       modes[mode] = tokens;
       hasAsset ||= Object.keys(tokens).length > 0;
     }
-    const decor = {};
+    const decor = interfaceDecor(variant.decor);
     const images = pals(prefix);
     if (images.length) { decor.pals = images; hasAsset = true; }
     if (variant.decor?.phrases) decor.phrases = variant.decor.phrases;

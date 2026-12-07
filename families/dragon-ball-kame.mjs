@@ -38,6 +38,32 @@ family.dark.textSecondary = "#C2D6D0";
 family.decor.wallpaperSize = "min(40vw, 500px, 50vh)";
 family.decor.heroTranslate = "calc(-0.38 * min(40vw, 500px, 50vh)) calc(-1 * min(8vh, 80px))";
 family.decor.heroMaxWidth = "calc(100vw - 280px - min(40vw, 500px, 50vh) - 64px)";
+family.decor.composerState = {
+  light: { line: "#438D80", shimmer: "#DE793D" },
+  dark: { line: "#479A8C", shimmer: "#F4BA68" },
+};
+family.decor.placeholders = {
+  zh: "写下今天的修行课题，悟空和克林随时待命…",
+  en: "Write today's training task — Goku and Krillin are ready…",
+};
+family.decor.deliverableSeal = {
+  zh: "龟仙流印",
+  en: "KAME",
+  light: "#9D3F26",
+  dark: "#FFAC80",
+};
+
+const icon = (strokeWidth, artwork) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${artwork}</svg>`;
+family.icons = {
+  // 竹节短纹、轨道星芒和信封里的折角纸页。
+  "search-outline": (stroke) => icon(stroke,
+    '<circle cx="6.5" cy="6.5" r="4.9"/><path d="m10 10 4.6 4.6"/><path stroke-width=".65" d="m10.8 12.1 1.3-1.3m.2 2.8 1.3-1.3"/>'),
+  "think-outline": (stroke) => icon(stroke,
+    '<ellipse cx="8" cy="8" rx="6.7" ry="2.8" transform="rotate(45 8 8)"/><ellipse cx="8" cy="8" rx="6.7" ry="2.8" transform="rotate(-45 8 8)"/><path fill="currentColor" stroke="none" d="m8 5.9.62 1.48L10.1 8l-1.48.62L8 10.1l-.62-1.48L5.9 8l1.48-.62Z"/>'),
+  "deliver-doc": (stroke) => icon(stroke,
+    '<path d="M4.2 9.3V2.2h5l2.6 2.6v4.5M9.2 2.2V5h2.6M6.1 7.05c.65-.5 1.25-.5 1.9 0s1.25.5 1.9 0M2.3 8.5l5.7 2.6 5.7-2.6v5.4H2.3Z"/>'),
+};
 
 family.originalArtworkNames = { zh: "海岛修行", en: "Island Training" };
 family.artworks = [
@@ -45,6 +71,10 @@ family.artworks = [
     id: "shell-training",
     names: { zh: "龟壳晨练", en: "Turtle Shell Workout" },
     decor: {
+      placeholders: {
+        zh: "背好龟壳，今天先攻克哪一段代码？",
+        en: "Shells strapped on — which piece of code are we tackling first?",
+      },
       // 横向追跑保留跨步与角色间距，避免套用原群像的竖向比例。
       wallpaperSize: "min(44vw, 620px, calc(55vh * var(--dsw-pack-wallpaper-ratio, 1)))",
       heroTranslate: "calc(-0.38 * min(44vw, 620px)) calc(-1 * min(8vh, 80px))",
@@ -69,6 +99,10 @@ family.artworks = [
     id: "seaside-fishing",
     names: { zh: "海边垂钓", en: "Seaside Fishing" },
     decor: {
+      placeholders: {
+        zh: "海风正好，慢慢说说你想解决的问题…",
+        en: "Nice sea breeze — take your time and share what you're working on…",
+      },
       // 竖向独钓按高度限制，保留鱼竿弧线和水面浮漂。
       wallpaperSize: "min(36vw, 440px, calc(52vh * var(--dsw-pack-wallpaper-ratio, 1)))",
       heroTranslate: "calc(-0.38 * min(36vw, 440px)) calc(-1 * min(8vh, 80px))",
@@ -93,6 +127,10 @@ family.artworks = [
     id: "watermelon-break",
     names: { zh: "西瓜小憩", en: "Watermelon Break" },
     decor: {
+      placeholders: {
+        zh: "切好西瓜了，顺手记下下一步想法吧…",
+        en: "Watermelon's sliced — jot down your next idea…",
+      },
       // 俯视围坐按草席整体展开，保留人物与中心瓜盘的关系。
       wallpaperSize: "min(40vw, 540px, calc(52vh * var(--dsw-pack-wallpaper-ratio, 1)))",
       heroTranslate: "calc(-0.38 * min(40vw, 540px)) calc(-1 * min(8vh, 80px))",

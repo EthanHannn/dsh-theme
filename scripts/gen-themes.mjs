@@ -21,7 +21,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { webpDimensions } from "./wallpaper-layout.mjs";
 import { bundleCatalog } from "./catalog-bundle.mjs";
-import { buildArtworkVariants } from "./artwork-variants.mjs";
+import { buildArtworkVariants, interfaceDecor } from "./artwork-variants.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -171,6 +171,29 @@ function buildTokens(mode, p) {
   t["--dsw-alias-label-tertiary"] = p.textTertiary;
   t["--dsw-alias-label-caption"] = p.textTertiary;
   t["--dsw-alias-label-dimmed"] = p.textTertiary;
+  t["--dsw-alias-label-deep-diving"] = mix(p.brand, 55, p.textPrimary);
+  t["--dsw-alias-label-deep-diving-shimmer"] = mix(p.brand, 65, light ? p.paper ?? p.bgBase : p.textPrimary);
+  t["--dsw-alias-chart-messages"] = p.brand;
+  t["--dsw-alias-chart-system"] = p.textTertiary;
+  t["--dsw-alias-chart-tools"] = p.shiki.parameter;
+  for (const [state, color] of [["added", p.success], ["deleted", p.error]]) {
+    const background = p.paper ?? p.bgBase;
+    t[`--dsw-alias-code-diff-${state}`] = mix(color, light ? 8 : 12, background);
+    t[`--dsw-alias-file-diff-${state}-bg`] = mix(color, light ? 10 : 14, background);
+    t[`--dsw-alias-file-diff-${state}-gutter`] = mix(color, light ? 18 : 23, background);
+    t[`--dsw-alias-file-diff-${state}-marker`] = color;
+  }
+  t["--dsw-alias-json-tree-hover"] = p.interactive.hover;
+  t["--dsw-alias-json-tree-icon"] = p.shiki.comment;
+  t["--dsw-alias-json-tree-keyword"] = p.shiki.keyword;
+  t["--dsw-alias-json-tree-number"] = p.shiki.constant;
+  t["--dsw-alias-json-tree-property"] = p.shiki.parameter;
+  t["--dsw-alias-json-tree-punctuation"] = p.shiki.punctuation;
+  t["--dsw-alias-json-tree-string"] = p.shiki.string;
+  t["--dsw-alias-bg-document-preview"] = p.paper ?? p.bgBase;
+  t["--dsw-alias-label-document-preview"] = p.textPrimary;
+  t["--dsw-alias-card-fill"] = p.layer2;
+  t["--dsw-alias-card-fill-hover"] = p.interactive.hoverSolid;
   t["--dsw-alias-brand-primary"] = p.brand;
   t["--dsw-alias-brand-text"] = p.brandText;
   t["--dsw-alias-button-primary-hover"] = p.brandHover;
@@ -236,13 +259,22 @@ function buildTokens(mode, p) {
   // -- specific surfaces ---------------------------------------------------
   t["--dsw-specific-sidebar-fill"] = p.sidebar.fill;
   t["--dsw-specific-sidebar-nav-item-active"] = p.sidebar.active;
-  t["--dsw-specific-sidebar-nav-item-active-accent"] = p.sidebar.activeAccent;
+  // Harness paints the question card's "recommended" badge with this token as
+  // its plate and --dsw-alias-button-info-fill as the label ink. Vivid skins
+  // pass a solid accent here, which would make that label vanish into its own
+  // plate; normalize solid accents to a translucent wash like the built-in
+  // palettes, while leaving the hand-tuned rgba() values untouched.
+  const activeAccent = p.sidebar.activeAccent;
+  t["--dsw-specific-sidebar-nav-item-active-accent"] = /^#[0-9a-f]{6}$/i.test(activeAccent)
+    ? `color-mix(in srgb, ${activeAccent} ${light ? 14 : 20}%, transparent)`
+    : activeAccent;
   t["--dsw-specific-sidebar-nav-item-hover"] = p.sidebar.hover;
   t["--dsw-specific-bubble"] = p.layer2;
   t["--dsw-specific-bubble-highlight"] = p.bubbleHighlight;
   t["--dsw-specific-input-major"] = p.inputMajor;
   t["--dsw-specific-login-input"] = p.loginInput;
   t["--dsw-specific-menu"] = p.layer2;
+  t["--dsw-specific-guide-hero"] = mix(p.brand, light ? 8 : 12, p.layer2);
   t["--dsw-specific-selector"] = p.selector;
   t["--dsw-specific-tip"] = p.layer2;
 
@@ -398,6 +430,28 @@ function mergeParams(base, over) {
 
 const categories = JSON.parse(readFileSync(join(familyDir, "categories.json"), "utf8"));
 
+function buildIcons(family) {
+  if (!family.icons) return {};
+  const icons = {};
+  for (const [glyph, source] of Object.entries(family.icons)) {
+    for (const [weight, stroke] of [["regular", 1], ["medium", 1.3]]) {
+      const markup = typeof source === "function" ? source(stroke) : source?.[weight];
+      const svg = typeof markup === "string" ? markup.trim() : "";
+      const id = `dsw-icon-${glyph}-${weight}`;
+      const ids = [...svg.matchAll(/\s+id\s*=\s*(["'])(.*?)\1/gi)].map((match) => match[2]);
+      if (!/^[a-z][a-z0-9-]*$/.test(glyph) ||
+          !/^<svg\b[^>]*\bxmlns="http:\/\/www\.w3\.org\/2000\/svg"[^>]*>/i.test(svg) ||
+          !/\bviewBox="[^"]+"/.test(svg) || !svg.endsWith("</svg>") ||
+          !svg.includes("currentColor") || /<(?:style|script)\b/i.test(svg) ||
+          new Set(ids).size !== ids.length || ids.some((name) => !name.startsWith(`${id}-`))) {
+        throw new Error(`${family.id}: invalid ${glyph} ${weight} icon SVG`);
+      }
+      icons[id] = svg;
+    }
+  }
+  return Object.keys(icons).length ? { icons } : {};
+}
+
 for (const file of familyFiles) {
   const family = (await import(pathToFileURL(join(familyDir, file)).href)).default;
   if (
@@ -415,6 +469,7 @@ for (const file of familyFiles) {
   // both). The IP families ship vivid only — their restrained palettes
   // live on as the standalone neutral families (slate/umber).
   const famStyles = family.styles ?? ["minimal", "vivid"];
+  const vividIcons = buildIcons(family);
   const skins = [];
   for (const mode of ["light", "dark"]) {
     const modeLabel = mode === "light" ? "Light" : "Dark";
@@ -456,6 +511,7 @@ for (const file of familyFiles) {
         id: `${family.id}-${mode}-vivid`,
         name: `${family.names.en} ${modeLabel}${famStyles.includes("minimal") ? " Vivid" : ""}`,
         colorScheme: mode,
+        ...vividIcons,
         tokens: {
           ...buildTokens(mode, mergeParams(family[mode], family.vivid?.[mode])),
           "--dsw-pack-wallpaper": wallpaper ?? "none",
@@ -504,6 +560,7 @@ for (const file of familyFiles) {
   catalog.push({ category, id: family.id, names: family.names, kin: family.kin ?? null, decor: {
     pals,
     phrases: phrases ?? null,
+    ...interfaceDecor(family.decor),
     ...(family.decor?.wallpaperSize ? { wallpaperSize: family.decor.wallpaperSize } : {}),
     ...(family.decor?.wallpaperPosition ? { wallpaperPosition: family.decor.wallpaperPosition } : {}),
     ...(family.decor?.heroTranslate ? { heroTranslate: family.decor.heroTranslate } : {}),

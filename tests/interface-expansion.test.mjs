@@ -1,0 +1,437 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import vm from "node:vm";
+
+const source = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const original = "dragon-ball-kame";
+const companion = `${original}-minimal`;
+const stateSlot = "conversation.composer.dock";
+const hintSlot = "conversation.input.placeholder";
+const selected = (family = original, mode = "light") => ({ family, mode, style:family === companion ? "minimal" : "vivid" });
+const skinId = (family, mode = "light") => `${family}-${mode}${family === companion ? "" : "-vivid"}`;
+
+function evaluate(js, window = {}, globals = {}) {
+  let plugin;
+  window.__ModuleLoader__ = {
+    load:({ factory }) => {
+      plugin = factory((id) => id === "react" ? {
+        createElement:(type, props, ...children) => ({ type, props, children }),
+        useSyncExternalStore:(_, getSnapshot) => getSnapshot(),
+      } : { defineStore:(value) => value });
+    },
+  };
+  window.matchMedia ??= () => ({ matches:false, addEventListener() {}, removeEventListener() {} });
+  vm.runInNewContext(js, { window, ...globals });
+  return plugin;
+}
+
+const built = evaluate(source("lib/client.js"));
+const catalog = JSON.parse(JSON.stringify(built.CATALOG.filter((entry) => [original, companion, "gundam"].includes(entry.id))));
+const kame = catalog.find((entry) => entry.id === original);
+for (const skin of kame.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(kame.webp)";
+const template = source("lib/client.tpl.js");
+const mockSource = (entries) => template.replace("__CATALOG__", () => JSON.stringify(entries));
+
+function observable(value) {
+  const subscribers = new Set();
+  return {
+    getSnapshot:() => value,
+    subscribe:(fn) => { subscribers.add(fn); return () => subscribers.delete(fn); },
+    set(next) { value = next; for (const fn of subscribers) fn(); },
+    size:() => subscribers.size,
+  };
+}
+
+function boot(saved = { selected:selected(), version:8 }, options = {}) {
+  const cleanups = [];
+  const events = new Map();
+  const nodes = new Set();
+  const styles = new Map();
+  const slots = new Map();
+  const commands = new Map();
+  const shortcuts = new Map();
+  const current = observable({});
+  const list = observable({ byId:{} });
+  const pending = observable(new Map());
+  const timers = new Map();
+  const body = {
+    dataset:{},
+    style:{ setProperty:(key, value) => styles.set(key, value), removeProperty:(key) => styles.delete(key), getPropertyValue:(key) => styles.get(key) ?? "" },
+    appendChild(node) { node.isConnected = true; nodes.add(node); },
+    setAttribute(key, value) { this[key] = value; },
+    removeAttribute(key) { delete this[key]; },
+  };
+  let stored = JSON.stringify(saved);
+  let now = 0;
+  let domRunning = false;
+  let observerCallback;
+  let language = "zh";
+  let preference = options.nativeMode ?? "system";
+  let revision = 0;
+  const registry = new Map(["light", "dark"].map((id) => [id, { id, colorScheme:id, tokens:{} }]));
+  const document = {
+    body, head:body,
+    querySelector:(selector) => selector.includes("data-chat-running") && domRunning ? {} : null,
+    createElement:() => ({ isConnected:false, setAttribute() {}, remove() { this.isConnected = false; nodes.delete(this); } }),
+  };
+  const plugin = evaluate(mockSource(options.catalog ?? catalog), {
+    localStorage:{ getItem:() => stored, setItem:(_, value) => { stored = value; } },
+  }, {
+    document, Date:class extends Date { static now() { return now; } },
+    MutationObserver:class {
+      constructor(callback) { observerCallback = callback; }
+      observe() {}
+      disconnect() { observerCallback = undefined; }
+    },
+    setTimeout(fn, delay = 0) { const id = Symbol(); timers.set(id, { due:now + delay, fn }); return id; },
+    clearTimeout:(id) => timers.delete(id),
+  });
+  const snapshot = () => ({ preference, active:registry.get(preference === "system" ? "light" : preference), themes:[...registry.values()], revision });
+  const emit = (name, value) => { for (const listener of events.get(name) ?? []) listener(value); };
+  const publish = () => { revision++; emit("theme/change", snapshot()); };
+  const register = (map, key, value) => {
+    assert.ok(!map.has(key), key);
+    map.set(key, value);
+    return () => map.delete(key);
+  };
+  const services = {
+    uiSession:{ adapter:{ current }, [options.legacy ? "sessionStatus" : "pendingInteractions"]:pending },
+    sessions:{ list },
+    commandUi:{ register:(command) => register(commands, command.name, command) },
+    shortcuts:{ register:(shortcut) => register(shortcuts, shortcut.id, shortcut) },
+  };
+  const ctx = {
+    theme:{
+      getTheme:snapshot,
+      register(definition) {
+        const dispose = register(registry, definition.id, definition);
+        publish();
+        return () => {
+          dispose();
+          if (preference === definition.id) preference = "system";
+          publish();
+        };
+      },
+      setTheme(id) {
+        assert.ok(id === "system" || registry.has(id), id);
+        if (preference === id) return;
+        preference = id;
+        publish();
+      },
+    },
+    effect(fn) { const dispose = fn(); cleanups.push(dispose); return dispose; },
+    on(name, listener) {
+      if (!events.has(name)) events.set(name, new Set());
+      events.get(name).add(listener);
+      const off = () => events.get(name).delete(listener);
+      cleanups.push(off);
+      return off;
+    },
+    inject(names, fn) { if (!options.bare) fn(Object.assign(Object.create(ctx), Object.fromEntries(names.map((name) => [name, services[name]])))); },
+    locale:{ getLocale:() => ({ active:language }), register:() => () => {} },
+    slots:{
+      inject(name, fn) {
+        if (options.legacy && name === hintSlot) return () => {};
+        const dispose = fn();
+        cleanups.push(dispose);
+        return dispose;
+      },
+      register(meta, render) { return register(slots, meta.name, { meta, render }); },
+      entriesOfSlot:() => [],
+    },
+  };
+  plugin.apply(ctx);
+  const settings = slots.get("settings.section").meta;
+  const store = settings.store.init();
+  const actions = settings.inject(Object.fromEntries(Object.entries(settings.store.actions).map(([key, run]) =>
+    [key, (...args) => run(store, ...args)])));
+  const advance = (ms) => {
+    const end = now + ms;
+    let count = 0;
+    for (;;) {
+      const next = [...timers].filter(([, task]) => task.due <= end).sort((a, b) => a[1].due - b[1].due)[0];
+      if (!next) break;
+      assert.ok(count++ < 100, "计时器应在期限内稳定");
+      timers.delete(next[0]);
+      now = next[1].due;
+      next[1].fn();
+    }
+    now = end;
+  };
+  return {
+    plugin, body, styles, slots, nodes, commands, shortcuts, current, list, pending, store, actions, snapshot, advance,
+    saved:() => JSON.parse(stored),
+    activate(sessionId, session = observable({ running:false })) { current.set({ props:{ sessionId }, hooks:{ session } }); return session; },
+    locale(value) { language = value; emit("locale/change"); },
+    dom(value) { domRunning = value; observerCallback([{ type:"childList", addedNodes:value ? [{ matches:() => true }] : [], removedNodes:value ? [] : [{ matches:() => true }] }]); },
+    hint(sessionId) {
+      const entry = slots.get(hintSlot);
+      const matched = entry?.meta.select({ sessionId }) ?? null;
+      return matched === null ? null : entry.render({ matched });
+    },
+    badge(sessionId) { return slots.get(stateSlot).render({ sessionId }); },
+    dispose() { for (const cleanup of cleanups.reverse()) cleanup(); },
+  };
+}
+
+test("生成皮肤共用新版语义词表，只有龟仙流氛围皮肤包含精灵图标", () => {
+  const sharedKeys = (tokens) => Object.keys(tokens).filter((key) => /^(--dsw-(alias|specific|pack|static)-|--shiki-)/.test(key)).sort();
+  const keys = sharedKeys(built.SKINS[0].tokens);
+  const aliases = [
+    "label-deep-diving", "label-deep-diving-shimmer", "chart-messages", "chart-system", "chart-tools",
+    "code-diff-added", "code-diff-deleted", "file-diff-added-bg", "file-diff-added-gutter", "file-diff-added-marker",
+    "file-diff-deleted-bg", "file-diff-deleted-gutter", "file-diff-deleted-marker",
+    "json-tree-hover", "json-tree-icon", "json-tree-keyword", "json-tree-number", "json-tree-property", "json-tree-punctuation", "json-tree-string",
+    "bg-document-preview", "label-document-preview", "card-fill", "card-fill-hover",
+  ];
+  for (const skin of built.SKINS) {
+    const t = skin.tokens;
+    assert.deepEqual(sharedKeys(t), keys, skin.id);
+    assert.ok(aliases.every((key) => typeof t[`--dsw-alias-${key}`] === "string"));
+    assert.ok(t["--dsw-specific-guide-hero"]);
+    assert.equal(t["--dsw-alias-json-tree-keyword"], t["--shiki-token-keyword"]);
+    assert.equal(t["--dsw-alias-file-diff-added-marker"], t["--dsw-alias-state-success-primary"]);
+    if (![skinId(original), skinId(original, "dark")].includes(skin.id)) assert.equal(skin.icons, undefined, skin.id);
+  }
+  for (const mode of ["light", "dark"]) {
+    const id = skinId(original, mode);
+    const { icons } = built.SKINS.find((skin) => skin.id === id);
+    assert.deepEqual(JSON.parse(source(`themes/${id}.json`)).icons, JSON.parse(JSON.stringify(icons)));
+    assert.equal(Object.keys(icons).length, 6);
+    for (const glyph of ["search-outline", "think-outline", "deliver-doc"]) {
+      for (const [weight, width] of [["regular", "1"], ["medium", "1.3"]]) {
+        const svg = icons[`dsw-icon-${glyph}-${weight}`];
+        assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 16 16".*<\/svg>$/);
+        assert.ok(svg.includes(`stroke-width="${width}"`) && svg.includes("currentColor"));
+        assert.doesNotMatch(svg, /<(?:script|style)\b|\sid=/i);
+      }
+    }
+  }
+});
+
+test("主会话切换重放一次掠光，待确认优先于运行并只为归属会话渲染徽标", () => {
+  const r = boot();
+  const state = () => r.body.dataset.dshThemesSessionState;
+  assert.equal(state(), "idle");
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#438D80");
+  assert.equal(r.badge("a"), null);
+  const running = r.activate("a");
+  running.set({ running:true });
+  assert.equal(state(), "running");
+  const sweep = r.body.dataset.dshThemesRunSweep;
+  running.set({ running:true });
+  assert.equal(r.body.dataset.dshThemesRunSweep, sweep);
+  r.activate("b", observable({ running:true }));
+  assert.equal(running.size(), 0);
+  assert.notEqual(r.body.dataset.dshThemesRunSweep, sweep);
+  r.pending.set(new Map([["a", {}]]));
+  assert.equal(state(), "running");
+  r.pending.set(new Map([["b", {}]]));
+  assert.equal(state(), "pending");
+  assert.equal(r.badge("a"), null);
+  assert.equal(r.badge("b").children[0].children[0], "等待确认");
+  r.locale("en");
+  assert.equal(r.badge("b").children[0].children[0], "Waiting for confirmation");
+  assert.equal(r.body.dataset.dshThemesRunSweep, undefined);
+  r.actions.saveDraft({ ...selected(), composerStatus:false });
+  assert.equal(state(), undefined);
+  assert.equal(r.badge("b"), null);
+  assert.equal(r.hint("b"), null);
+  r.dispose();
+  assert.equal(r.current.size(), 0);
+  assert.equal(r.pending.size(), 0);
+});
+
+test("缺少可选服务时使用运行态 DOM，旧版会话状态仍支持待确认", () => {
+  const bare = boot(undefined, { bare:true });
+  assert.deepEqual([...bare.plugin.inject], ["slots", "theme", "locale"]);
+  assert.equal(bare.commands.size, 0);
+  assert.equal(bare.shortcuts.size, 0);
+  bare.dom(true);
+  assert.equal(bare.body.dataset.dshThemesSessionState, "running");
+  bare.dom(false);
+  assert.equal(bare.body.dataset.dshThemesSessionState, "idle");
+  const legacy = boot(undefined, { legacy:true });
+  legacy.activate("a");
+  legacy.pending.set(new Map([["a", { pendingInteraction:{} }]]));
+  assert.equal(legacy.body.dataset.dshThemesSessionState, "pending");
+  assert.equal(legacy.hint("a"), null);
+  bare.dispose();
+  legacy.dispose();
+});
+
+test("四场景双语占位跟随原生命令，简约与默认皮肤让位给原生提示", async () => {
+  const r = boot();
+  r.activate("a");
+  const scene = r.commands.get("scene");
+  assert.equal(scene.available(), true);
+  assert.equal((await scene.ui.options()).filter((row) => row.active).length, 1);
+  const lines = [
+    ["original", "写下今天的修行课题，悟空和克林随时待命…", "Write today's training task — Goku and Krillin are ready…"],
+    ["shell-training", "背好龟壳，今天先攻克哪一段代码？", "Shells strapped on — which piece of code are we tackling first?"],
+    ["seaside-fishing", "海风正好，慢慢说说你想解决的问题…", "Nice sea breeze — take your time and share what you're working on…"],
+    ["watermelon-break", "切好西瓜了，顺手记下下一步想法吧…", "Watermelon's sliced — jot down your next idea…"],
+  ];
+  for (const [id, zh, en] of lines) {
+    scene.ui.onSelect({ id:`${original}:${id}` });
+    r.locale("zh");
+    assert.equal(r.hint("a"), zh);
+    assert.equal(r.hint("other"), null);
+    r.locale("en");
+    assert.equal(r.hint("a"), en);
+  }
+  const theme = r.commands.get("theme");
+  const rows = await theme.ui.options();
+  assert.equal(rows[0].id, "default");
+  assert.equal(rows.find((row) => row.id === original).active, true);
+  assert.equal(rows.find((row) => row.id === companion).badge, "Minimal");
+  theme.ui.onSelect({ id:companion });
+  assert.equal(scene.available(), false);
+  assert.equal(r.hint("a"), null);
+  assert.equal(r.snapshot().preference, skinId(companion));
+  theme.ui.onSelect({ id:"default" });
+  assert.equal(r.snapshot().preference, "light");
+  assert.equal(r.hint("a"), null);
+  assert.equal(r.body.dataset.dshThemesSessionState, undefined);
+  r.dispose();
+});
+
+test("Zen 和图标开关立即更新精灵、印章和插图，恢复时保留原有部位偏好", () => {
+  const r = boot({ version:8, selected:selected(original, "dark"), appearance:{ header:false, pal:false } });
+  r.activate("a");
+  const { run } = r.commands.get("zen").ui;
+  assert.equal(r.snapshot().preference, skinId(original, "dark"));
+  assert.ok(r.snapshot().active.icons);
+  assert.equal(r.styles.get("--dsh-theme-running-shimmer"), "#F4BA68");
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"龟仙流印"');
+  assert.ok([...r.nodes].some((node) => node.id === "dsh-themes-veil"));
+  run();
+  assert.equal(r.saved().zen, true);
+  assert.equal(r.snapshot().preference, skinId(original, "dark"));
+  assert.equal(r.snapshot().active.icons, undefined);
+  assert.equal(r.body.dataset.dshThemesSeal, undefined);
+  assert.equal(r.hint("a"), null);
+  assert.equal(r.body.dataset.dshThemesSessionState, "idle");
+  assert.equal([...r.nodes].some((node) => node.id === "dsh-themes-veil"), false);
+  run();
+  assert.equal(r.saved().zen, false);
+  assert.equal(r.saved().appearance.header, false);
+  assert.equal(r.saved().appearance.pal, false);
+  assert.ok(r.hint("a"));
+  assert.ok(r.snapshot().active.icons);
+  r.locale("en");
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"KAME"');
+  assert.ok([...r.nodes].some((node) => node.id === "dsh-themes-veil"));
+  assert.ok([...r.nodes].some((node) => node.textContent?.includes('[data-dsh-themes-seal] [data-presented-file]::after')));
+  const draft = r.actions.cancelPreview();
+  r.actions.saveDraft({ ...draft, iconsAndSeals:false });
+  assert.equal(r.snapshot().active.icons, undefined);
+  assert.equal(r.styles.has("--dsh-theme-seal-text"), false);
+  r.actions.saveDraft({ ...draft, iconsAndSeals:true });
+  assert.ok(r.snapshot().active.icons);
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"KAME"');
+  r.dispose();
+});
+
+test("变体可以覆盖印章和部分状态颜色，数组提示按会话稳定选取", () => {
+  const entries = structuredClone(catalog);
+  const scene = entries.find((entry) => entry.id === original).artworks[0];
+  scene.decor.placeholders = { zh:["甲", "乙"], en:["First", "Second"] };
+  scene.decor.composerState = { light:{ shimmer:"#CC6633" } };
+  scene.decor.deliverableSeal = { zh:"晨练", en:"TRAIN" };
+  const r = boot(undefined, { catalog:entries });
+  r.commands.get("scene").ui.onSelect({ id:`${original}:${scene.id}` });
+  r.activate("a");
+  assert.equal(r.hint("a"), "乙");
+  assert.equal(r.hint("a"), "乙");
+  r.activate("b");
+  assert.equal(r.hint("b"), "甲");
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#438D80");
+  assert.equal(r.styles.get("--dsh-theme-running-shimmer"), "#CC6633");
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"晨练"');
+  r.locale("en");
+  assert.equal(r.hint("b"), "First");
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"TRAIN"');
+  r.dispose();
+});
+
+test("快捷键按宿主契约解析和触发，场景与主题受可用条件约束", () => {
+  const r = boot({ version:8, selected:selected(), rotation:{ activeList:"builtin:favorites", lists:[] }, favorites:[companion, original] });
+  const run = (name, code) => {
+    const shortcut = r.shortcuts.get(`dshThemes.${name}`);
+    assert.equal(shortcut.defaults["web:windows"].code, code);
+    assert.deepEqual([...shortcut.defaults["desktop:linux"].modifiers], ["alt", "shift"]);
+    const result = shortcut.resolve({ region:"page" });
+    assert.equal(result.status, "handled");
+    result.run();
+  };
+  run("nextScene", "BracketRight");
+  assert.equal(r.saved().families[original].artwork.variant, "shell-training");
+  run("nextTheme", "KeyN");
+  assert.equal(r.snapshot().preference, skinId(companion));
+  assert.equal(r.shortcuts.get("dshThemes.nextScene").resolve({}).status, "pass");
+  run("toggleZen", "KeyZ");
+  assert.equal(r.saved().zen, true);
+  r.dispose();
+  assert.equal(r.commands.size, 0);
+  assert.equal(r.shortcuts.size, 0);
+});
+
+test("工作区绑定覆盖场景和主题，跨主题时钟暂停而同主题场景仍轮换", () => {
+  const r = boot({
+    version:8, selected:selected("gundam", "dark"), favorites:[original, "gundam"],
+    rotation:{ activeList:"builtin:favorites", lists:[], enabled:true, interval:1, sceneInterval:1, mode:"fixed" },
+    workspacePins:{ " D:\\Projects\\Island\\ ":{ family:original, artwork:"seaside-fishing" }, "/invalid":{ family:"unknown" }, "/bad-scene":{ family:companion, artwork:"missing" } },
+    families:{ [original]:{ mode:"light", artwork:{ interval:2 } } },
+  });
+  r.list.set({ byId:{ island:{ cwd:"d:/PROJECTS/Island/" }, elsewhere:{ cwd:"/home/Elsewhere" } } });
+  r.activate("island");
+  assert.equal(r.store.workspace, "Island");
+  assert.equal(r.snapshot().preference, skinId(original, "dark"));
+  assert.match(r.hint("island"), /海风/);
+  assert.deepEqual(r.saved().workspacePins, { "d:/projects/island":{ family:original, artwork:"seaside-fishing" }, "/bad-scene":{ family:companion } });
+  r.advance(119000);
+  assert.match(r.hint("island"), /海风/);
+  r.advance(1000);
+  assert.match(r.hint("island"), /西瓜/);
+  assert.equal(r.saved().workspacePins["d:/projects/island"].artwork, "seaside-fishing");
+  r.advance(6 * 60000);
+  assert.equal(r.snapshot().preference, skinId(original, "dark"));
+  assert.equal(r.saved().selected.family, "gundam");
+  r.activate("elsewhere");
+  assert.equal(r.store.workspace, "Elsewhere");
+  assert.equal(r.snapshot().preference, skinId("gundam", "dark"));
+  r.activate("island");
+  assert.match(r.hint("island"), /海风/);
+  r.actions.toggleWorkspacePin();
+  assert.equal(r.snapshot().preference, skinId("gundam", "dark"));
+  assert.equal(r.saved().workspacePins["d:/projects/island"], undefined);
+  r.actions.toggleWorkspacePin();
+  assert.deepEqual(r.saved().workspacePins["d:/projects/island"], { family:"gundam", artwork:"original" });
+  r.commands.get("theme").ui.onSelect({ id:companion });
+  assert.deepEqual(r.saved().workspacePins["d:/projects/island"], { family:companion });
+  assert.equal(r.snapshot().preference, skinId(companion, "dark"));
+  r.activate("elsewhere");
+  assert.equal(r.snapshot().preference, skinId("gundam", "dark"));
+  r.dispose();
+});
+
+test("工作区列表后到和切换期间保持预览，退出时恢复生效主题及原生默认模式", () => {
+  const r = boot({ version:7, workspacePins:{ "/work":{ family:original, artwork:"shell-training" } } }, { nativeMode:"dark" });
+  r.activate("a");
+  r.actions.previewTheme(selected(companion, "light"));
+  r.list.set({ byId:{ a:{ cwd:"/work/" } } });
+  assert.equal(r.snapshot().preference, skinId(companion));
+  r.actions.cancelPreview();
+  assert.equal(r.snapshot().preference, skinId(original, "dark"));
+  assert.match(r.hint("a"), /龟壳/);
+  r.actions.previewTheme(selected(companion, "light"));
+  r.activate("b");
+  assert.equal(r.snapshot().preference, skinId(companion));
+  r.actions.cancelPreview();
+  assert.equal(r.snapshot().preference, "dark");
+  assert.equal(r.saved().selected, null);
+  assert.equal(r.saved().zen, false);
+  r.dispose();
+});
