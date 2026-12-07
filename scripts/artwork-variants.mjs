@@ -1,7 +1,7 @@
 const layoutKeys = ["wallpaperSize", "wallpaperPosition", "heroTranslate", "heroMaxWidth"];
 
 export function interfaceDecor(decor) {
-  return Object.fromEntries(["placeholders", "composerState", "deliverableSeal"]
+  return Object.fromEntries(["placeholders", "composerState", "deliverableSeal", "brand", "sendButton", "hero"]
     .filter((key) => decor?.[key] !== undefined)
     .map((key) => [key, decor[key]]));
 }

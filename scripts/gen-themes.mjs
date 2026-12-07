@@ -452,6 +452,40 @@ function buildIcons(family) {
   return Object.keys(icons).length ? { icons } : {};
 }
 
+function validateSvgOrDataUri(owner, value, label) {
+  if (value === undefined) return;
+  if (typeof value !== "string") throw new Error(`${owner}: invalid ${label}`);
+  const trimmed = value.trim();
+  const isSvg = /^<svg\b[^>]*\bxmlns="http:\/\/www\.w3\.org\/2000\/svg"[^>]*>/i.test(trimmed) &&
+    /\bviewBox="[^"]+"/.test(trimmed) && trimmed.endsWith("</svg>") && !/<(?:script|foreignObject)\b|\son[a-z]+\s*=/i.test(trimmed);
+  const isDataUri = /^data:image\/(?:webp|png|svg\+xml);/i.test(trimmed);
+  if (!isSvg && !isDataUri) throw new Error(`${owner}: invalid ${label}`);
+}
+
+function validateBrandDecor(owner, brand) {
+  if (brand === undefined) return;
+  if (!brand || typeof brand !== "object" || Array.isArray(brand)) throw new Error(`${owner}: decor.brand must be an object`);
+  if (typeof brand.mark === "string") validateSvgOrDataUri(owner, brand.mark, "brand mark");
+  else if (brand.mark && typeof brand.mark === "object") {
+    validateSvgOrDataUri(owner, brand.mark.light, "brand mark (light)");
+    validateSvgOrDataUri(owner, brand.mark.dark, "brand mark (dark)");
+  } else if (brand.mark !== undefined) {
+    throw new Error(`${owner}: invalid brand mark`);
+  }
+}
+
+function validateSendButtonDecor(owner, sendButton) {
+  if (sendButton === undefined) return;
+  if (!sendButton || typeof sendButton !== "object" || Array.isArray(sendButton)) throw new Error(`${owner}: decor.sendButton must be an object`);
+  if (typeof sendButton.icon === "string") validateSvgOrDataUri(owner, sendButton.icon, "sendButton icon");
+  else if (sendButton.icon && typeof sendButton.icon === "object") {
+    validateSvgOrDataUri(owner, sendButton.icon.light, "sendButton icon (light)");
+    validateSvgOrDataUri(owner, sendButton.icon.dark, "sendButton icon (dark)");
+  } else if (sendButton.icon !== undefined) {
+    throw new Error(`${owner}: invalid sendButton icon`);
+  }
+}
+
 for (const file of familyFiles) {
   const family = (await import(pathToFileURL(join(familyDir, file)).href)).default;
   if (
@@ -557,6 +591,12 @@ for (const file of familyFiles) {
     pals:palDataUris,
     headerTokens:headerArtTokens,
   });
+  validateBrandDecor(family.id, family.decor?.brand);
+  validateSendButtonDecor(family.id, family.decor?.sendButton);
+  for (const variant of artworks) {
+    validateBrandDecor(`${family.id}:${variant.id}`, variant.decor?.brand);
+    validateSendButtonDecor(`${family.id}:${variant.id}`, variant.decor?.sendButton);
+  }
   catalog.push({ category, id: family.id, names: family.names, kin: family.kin ?? null, decor: {
     pals,
     phrases: phrases ?? null,

@@ -225,7 +225,7 @@ test("legacy fine controls migrate from the selected family and remain stable af
     const { api, raw } = load(JSON.stringify(saved));
     const doc = api.readDocument();
     assert.equal(doc.version, 8);
-  assert.deepEqual(JSON.parse(JSON.stringify(doc.appearance)), { header:false, character:false, props:false, pal:false, headerRange:"extend", composerStatus:true, iconsAndSeals:true });
+  assert.deepEqual(JSON.parse(JSON.stringify(doc.appearance)), { header:false, character:false, props:false, pal:false, headerRange:"extend", composerStatus:true, iconsAndSeals:true, brandNameplate:true });
     assert.deepEqual(JSON.parse(JSON.stringify(api.normalizeDocument(doc))), JSON.parse(JSON.stringify(doc)));
     assert.equal(JSON.parse(raw()).version, 8);
     const restored = load(raw()).api;
@@ -1311,7 +1311,7 @@ test("fine controls expose shared header range and reset only global controls", 
   const reset = button(tree, "恢复默认");
   assert.equal(reset.props.title, "恢复所有主题的精细控制默认值");
   reset.props.onClick();
-  assert.deepEqual(JSON.parse(JSON.stringify(api.readDocument().appearance)), { header:true, character:true, props:true, pal:true, headerRange:"extend", composerStatus:true, iconsAndSeals:true });
+  assert.deepEqual(JSON.parse(JSON.stringify(api.readDocument().appearance)), { header:true, character:true, props:true, pal:true, headerRange:"extend", composerStatus:true, iconsAndSeals:true, brandNameplate:true });
   assert.equal(api.settingsFor("naruto").wallpaper, "soft");
   assert.equal(api.settingsFor("naruto").mode, "dark");
   assert.equal(JSON.stringify(api.settingsFor("naruto").artwork), artwork);

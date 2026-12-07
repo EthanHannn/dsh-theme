@@ -53,10 +53,79 @@ family.decor.deliverableSeal = {
   dark: "#FFAC80",
 };
 
+const dragonBallMark = ({ highlight, mid, deep, stroke, strokeOpacity, star, gloss }) => {
+  const starAt = (cx, cy) => `<polygon fill="${star}" points="${[
+    [0, -2.05], [0.5, -0.69], [1.95, -0.63], [0.81, 0.26], [1.2, 1.66],
+    [0, 0.85], [-1.2, 1.66], [-0.81, 0.26], [-1.95, -0.63], [-0.5, -0.69],
+  ].map(([dx, dy]) => `${+(cx + dx).toFixed(2)},${+(cy + dy).toFixed(2)}`).join(" ")}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">` +
+    `<defs><radialGradient id="g" cx="35%" cy="30%" r="68%">` +
+    `<stop offset="0%" stop-color="${highlight}"/>` +
+    `<stop offset="54%" stop-color="${mid}"/>` +
+    `<stop offset="100%" stop-color="${deep}"/>` +
+    `</radialGradient></defs>` +
+    `<circle cx="12" cy="12" r="10.2" fill="url(#g)"/>` +
+    `<ellipse cx="8.5" cy="6.6" rx="3.1" ry="1.45" transform="rotate(-30 8.5 6.6)" fill="${gloss}" fill-opacity=".78"/>` +
+    `<circle cx="6.2" cy="9.5" r=".8" fill="${gloss}" fill-opacity=".55"/>` +
+    starAt(9.3, 9.7) + starAt(15.1, 9.7) + starAt(9.3, 15.1) + starAt(15.1, 15.1) +
+    `<circle cx="12" cy="12" r="10.2" fill="none" stroke="${stroke}" stroke-opacity="${strokeOpacity}" stroke-width="1.1"/>` +
+    `</svg>`;
+};
+family.decor.brand = {
+  title: { zh: "七龙珠", en: "Dragon Ball" },
+  subtitle: { zh: "龟仙流夏日", en: "Turtle School Days" },
+  mark: {
+    light: dragonBallMark({ highlight: "#FFE28A", mid: "#F5A631", deep: "#D86E18", stroke: "#8F400D", strokeOpacity: 0.65, star: "#C63622", gloss: "#FFFBE6" }),
+    dark: dragonBallMark({ highlight: "#FFE89A", mid: "#F6B43E", deep: "#D9741B", stroke: "#9A4812", strokeOpacity: 0.62, star: "#BC2E1C", gloss: "#FFFDF0" }),
+  },
+};
+family.decor.hero = {
+  headline: {
+    zh: "认真修行，尽情生活",
+    en: "Train earnestly, live fully",
+  },
+  ambient: {
+    kind: "kame-breeze",
+    light: {
+      motes: ["#F2A336", "#3E8C7F", "#E67A34", "#FFFFFF"],
+      star: "#DE7928",
+      cloud: "#F3BD52",
+      cloudHighlight: "#FFFDF5",
+      alpha: 0.42,
+      cloudAlpha: 0.2,
+    },
+    dark: {
+      motes: ["#F7CA6C", "#8AD6C5", "#F4A460", "#FFF6DC"],
+      star: "#FFD77A",
+      cloud: "#F6C868",
+      cloudHighlight: "#FFF3D1",
+      alpha: 0.48,
+      cloudAlpha: 0.14,
+    },
+  },
+};
+family.decor.sendButton = {
+  light: {
+    background: "linear-gradient(135deg, #F4A535, #DA6624)",
+    shadow: "0 2px 8px rgba(218, 102, 36, 0.28)",
+  },
+  dark: {
+    background: "linear-gradient(135deg, #F6BC54, #E0762B)",
+    shadow: "0 2px 10px rgba(246, 188, 84, 0.24)",
+  },
+  // 向上飞升箭锋 + 底部四芒龙珠星火，纯白高对比且一眼可辨发送语义。
+  icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" fill="none">` +
+    `<path d="M9 2.6L14.2 8.2L12.75 9.6L10 6.75V11.9H8V6.75L5.25 9.6L3.8 8.2L9 2.6Z" fill="#FFFFFF"/>` +
+    `<path d="M9 12.6L9.55 14.05L11 14.6L9.55 15.15L9 16.6L8.45 15.15L7 14.6L8.45 14.05L9 12.6Z" fill="#FFF7D6"/>` +
+    `</svg>`,
+};
+
 const icon = (strokeWidth, artwork) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${artwork}</svg>`;
 family.icons = {
-  // 竹节短纹、轨道星芒和信封里的折角纸页。
+  // 对话泡四芒星辉、竹节短纹、轨道星芒和信封里的折角纸页。
+  "new-chat-outline": (stroke) => icon(stroke,
+    '<path d="M2.5 11.1A6.35 6.35 0 1 1 5.7 13.9c-.5-.2-.95-.52-1.45-.58-.55-.07-1.15.18-2.05.92"/><path fill="currentColor" stroke="none" d="M8 4.65c.26 1.75.6 2.09 2.35 2.35-1.75.26-2.09.6-2.35 2.35-.26-1.75-.6-2.09-2.35-2.35 1.75-.26 2.09-.6 2.35-2.35Z"/>'),
   "search-outline": (stroke) => icon(stroke,
     '<circle cx="6.5" cy="6.5" r="4.9"/><path d="m10 10 4.6 4.6"/><path stroke-width=".65" d="m10.8 12.1 1.3-1.3m.2 2.8 1.3-1.3"/>'),
   "think-outline": (stroke) => icon(stroke,
@@ -71,6 +140,12 @@ family.artworks = [
     id: "shell-training",
     names: { zh: "龟壳晨练", en: "Turtle Shell Workout" },
     decor: {
+      hero: {
+        headline: {
+          zh: "步履虽沉，终至高远",
+          en: "Steady steps reach far",
+        },
+      },
       placeholders: {
         zh: "背好龟壳，今天先攻克哪一段代码？",
         en: "Shells strapped on — which piece of code are we tackling first?",
@@ -99,6 +174,12 @@ family.artworks = [
     id: "seaside-fishing",
     names: { zh: "海边垂钓", en: "Seaside Fishing" },
     decor: {
+      hero: {
+        headline: {
+          zh: "海风徐来，静候潮音",
+          en: "Sea breeze and quiet patience",
+        },
+      },
       placeholders: {
         zh: "海风正好，慢慢说说你想解决的问题…",
         en: "Nice sea breeze — take your time and share what you're working on…",
@@ -127,6 +208,12 @@ family.artworks = [
     id: "watermelon-break",
     names: { zh: "西瓜小憩", en: "Watermelon Break" },
     decor: {
+      hero: {
+        headline: {
+          zh: "忙里偷闲，不负盛夏",
+          en: "Rest well, savor the summer",
+        },
+      },
       placeholders: {
         zh: "切好西瓜了，顺手记下下一步想法吧…",
         en: "Watermelon's sliced — jot down your next idea…",
