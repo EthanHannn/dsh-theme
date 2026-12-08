@@ -1,6 +1,6 @@
 {
   "id": "wow-blood-elf-minimal-dark",
-  "name": "World of Warcraft · Minimal Dark",
+  "name": "World of Warcraft · Classic Azeroth · Minimal Dark",
   "colorScheme": "dark",
   "tokens": {
     "--dsw-static-neutral-bluish-50": "color-mix(in srgb, #F6E7D4 50%, #DBCDBD)",
@@ -108,7 +108,7 @@
     "--dsw-alias-border-l3": "rgba(139, 126, 121, 0.49999999999999994)",
     "--dsw-alias-border-l4": "rgba(139, 126, 121, 0.64)",
     "--dsw-alias-label-primary": "#F6E7D4",
-    "--dsw-alias-label-secondary": "#A69990",
+    "--dsw-alias-label-secondary": "#C7B8B2",
     "--dsw-alias-label-tertiary": "#DBCDBD",
     "--dsw-alias-label-caption": "#DBCDBD",
     "--dsw-alias-label-dimmed": "#DBCDBD",
@@ -194,7 +194,7 @@
     "--dsw-alias-button-tool-bar-fill-invisible": "rgba(139, 126, 121, 0.36)",
     "--dsw-alias-button-tool-bar-hover": "rgba(166, 153, 144, 0.6)",
     "--dsw-alias-label-primary-bluish": "#F6E7D4",
-    "--dsw-alias-label-primary-dimmed": "#A69990",
+    "--dsw-alias-label-primary-dimmed": "#C7B8B2",
     "--dsw-alias-label-primary-foreground": "#300B13",
     "--dsw-alias-label-primary-inverted": "#2B2127",
     "--dsw-specific-sidebar-fill": "#1F151D",

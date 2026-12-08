@@ -27,11 +27,13 @@ function evaluate(js, window = {}, globals = {}) {
 }
 
 const built = evaluate(source("lib/client.js"));
-const catalog = JSON.parse(JSON.stringify(built.CATALOG.filter((entry) => [original, companion, "gundam", "hearthstone-jaina"].includes(entry.id))));
+const catalog = JSON.parse(JSON.stringify(built.CATALOG.filter((entry) => [original, companion, "gundam", "hearthstone-jaina", "wow-blood-elf"].includes(entry.id))));
 const kame = catalog.find((entry) => entry.id === original);
 for (const skin of kame.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(kame.webp)";
 const hearthstone = catalog.find((entry) => entry.id === "hearthstone-jaina");
 for (const skin of hearthstone.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(hearthstone.webp)";
+const wowClassic = catalog.find((entry) => entry.id === "wow-blood-elf");
+for (const skin of wowClassic.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(wow-classic.webp)";
 const template = source("lib/client.tpl.js");
 const mockSource = (entries) => template.replace("__CATALOG__", () => JSON.stringify(entries));
 
@@ -187,7 +189,7 @@ test("生成皮肤共用新版语义词表，只有龟仙流氛围皮肤包含�
     "json-tree-hover", "json-tree-icon", "json-tree-keyword", "json-tree-number", "json-tree-property", "json-tree-punctuation", "json-tree-string",
     "bg-document-preview", "label-document-preview", "card-fill", "card-fill-hover",
   ];
-  const iconFamilies = [original, "hearthstone-jaina"];
+  const iconFamilies = [original, "hearthstone-jaina", "wow-blood-elf"];
   const iconSkinIds = new Set(iconFamilies.flatMap((id) => [skinId(id, "light"), skinId(id, "dark")]));
   for (const skin of built.SKINS) {
     const t = skin.tokens;
@@ -576,6 +578,79 @@ test("炉石传说界面扩展：符文石铭牌、四场景标语/占位语/运
   assert.match(r.styles.get("--dsh-theme-send-bg"), /#5395DC/);
   r.commands.get("scene").ui.onSelect({ id:`${hs}:frozen-throne` });
   assert.equal(r.styles.get("--dsh-theme-running-line"), "#69B9F0");
+
+  // 禅模式关闭后自动注销并还原
+  r.commands.get("zen").ui.run();
+  assert.equal(markSlot(), undefined);
+  assert.equal(frameSlot(), undefined);
+  assert.equal(r.body.dataset.dshThemesSendIcon, undefined);
+  r.commands.get("zen").ui.run();
+  assert.ok(markSlot() && frameSlot());
+  assert.equal(r.body.dataset.dshThemesSendIcon, "");
+  r.dispose();
+});
+
+test("魔兽世界经典四族界面扩展：日盾铭牌、四场景标语/占位语/运行色与艾泽拉斯印章联动", () => {
+  const wow = "wow-blood-elf";
+  const r = boot({ selected:{ family:wow, mode:"light", style:"vivid" }, version:8 });
+  const markSlot = () => r.slots.get("sidebar.brand.mark");
+  const heroSlot = () => r.slots.get("conversation.hero.brand.mark");
+  const frameSlot = () => r.slots.get("conversation.hero.frame");
+  const nameSlot = () => r.slots.get("sidebar.brand.name");
+  const hint = () => r.slots.get(hintSlot);
+  const readName = () => {
+    const node = nameSlot().render({});
+    return { title:node.children[0].children[0], subtitle:node.children[1]?.children[0] ?? null };
+  };
+  const vividLight = built.CATALOG.find((entry) => entry.id === wow).skins.find((s) => s.id === `${wow}-light-vivid`);
+  for (const glyph of ["new-chat-outline", "search-outline", "think-outline", "deliver-doc"]) {
+    assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-regular`], `missing ${glyph} regular`);
+    assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-medium`], `missing ${glyph} medium`);
+  }
+  assert.deepEqual(readName(), { title:"魔兽世界", subtitle:"经典旧世 · 血精灵" });
+  const lightMark = markSlot().render({ size:24 });
+  assert.ok(decodeURIComponent(lightMark.props.src).includes("#F2C45A"));
+  assert.equal(heroSlot().render({ size:34 }).props.src, lightMark.props.src);
+  assert.equal(frameSlot().render({ hero:true, children:"body" }).children[0].type, "canvas");
+  assert.equal(frameSlot().render({ hero:false, children:"body" }).children[0], null);
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"晨光映金，从容启卷"');
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"艾泽拉斯"');
+  assert.equal(r.styles.get("--dsh-theme-seal-ink"), "#8C2A37");
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#9E2F3D");
+  assert.match(r.styles.get("--dsh-theme-send-bg"), /#B88326/);
+  assert.equal(hint().meta.select({ sessionId:"s1" }), "银月露台晨光正好，翻开今天要处理的一页…");
+
+  // 切换至矮人、兽人战士、牛头人德鲁伊及英文模式
+  r.commands.get("scene").ui.onSelect({ id:`${wow}:dwarf` });
+  assert.deepEqual(readName(), { title:"魔兽世界", subtitle:"经典旧世 · 矮人" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"炉火千锤，稳步成器"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#A66B22");
+  assert.equal(hint().meta.select({ sessionId:"s1" }), "铁炉堡的锻炉正旺，把硬骨头搬上铁砧吧…");
+
+  r.commands.get("scene").ui.onSelect({ id:`${wow}:orc` });
+  assert.deepEqual(readName(), { title:"魔兽世界", subtitle:"经典旧世 · 兽人战士" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"长风烈火，笃行不辍"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#A83B2E");
+
+  r.commands.get("scene").ui.onSelect({ id:`${wow}:tauren` });
+  assert.deepEqual(readName(), { title:"魔兽世界", subtitle:"经典旧世 · 牛头人德鲁伊" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"草木生息，星月同守"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#2F7A62");
+
+  r.locale("en");
+  assert.deepEqual(readName(), { title:"World of Warcraft", subtitle:"Classic Azeroth · Tauren Druid" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"Living earth under gentle moon"');
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"AZEROTH"');
+
+  // 切深色模式验证深色徽标、深色运行色和深色发送按钮
+  r.actions.applyDraft({ family:wow, mode:"dark", style:"vivid" });
+  const darkMark = markSlot().render({ size:24 });
+  assert.notEqual(darkMark.props.src, lightMark.props.src);
+  assert.ok(decodeURIComponent(darkMark.props.src).includes("#FAD06C"));
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#F07B8E");
+  assert.match(r.styles.get("--dsh-theme-send-bg"), /#D9A443/);
+  r.commands.get("scene").ui.onSelect({ id:`${wow}:tauren` });
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#6ED8B4");
 
   // 禅模式关闭后自动注销并还原
   r.commands.get("zen").ui.run();

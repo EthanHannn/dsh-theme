@@ -57,7 +57,7 @@
 | [电锯人 · 人间愿望](docs/screenshots/README.md#theme-13) | [![电锯人 · 人间愿望 · 浅色](docs/screenshots/13-chainsaw-light.webp)](docs/screenshots/13-chainsaw-light.webp) | [![电锯人 · 人间愿望 · 深色](docs/screenshots/13-chainsaw-dark.webp)](docs/screenshots/13-chainsaw-dark.webp) |
 | [火影忍者 · 第七班](docs/screenshots/README.md#theme-8) | [![火影忍者 · 第七班 · 浅色](docs/screenshots/08-naruto-light.webp)](docs/screenshots/08-naruto-light.webp) | [![火影忍者 · 第七班 · 深色](docs/screenshots/08-naruto-dark.webp)](docs/screenshots/08-naruto-dark.webp) |
 | [王者荣耀 · 4 组场景](docs/screenshots/README.md#theme-9) | [![王者荣耀 · 四组正式主图总览](docs/screenshots/09-hok-artworks.webp)](docs/screenshots/09-hok-artworks.webp) | [![王者荣耀 · 四组正式主图总览](docs/screenshots/09-hok-artworks.webp)](docs/screenshots/09-hok-artworks.webp) |
-| [魔兽世界 · 4 组场景](docs/screenshots/README.md#theme-10) | [![魔兽世界 · 血精灵 · 浅色](docs/screenshots/10-wow-blood-elf-light.webp)](docs/screenshots/10-wow-blood-elf-light.webp) | [![魔兽世界 · 血精灵 · 深色](docs/screenshots/10-wow-blood-elf-dark.webp)](docs/screenshots/10-wow-blood-elf-dark.webp) |
+| [魔兽世界 · 经典旧世 · 4 组场景](docs/screenshots/README.md#theme-10) | [![魔兽世界 · 经典旧世 · 血精灵 · 浅色](docs/screenshots/10-wow-blood-elf-light.webp)](docs/screenshots/10-wow-blood-elf-light.webp) | [![魔兽世界 · 经典旧世 · 血精灵 · 深色](docs/screenshots/10-wow-blood-elf-dark.webp)](docs/screenshots/10-wow-blood-elf-dark.webp) |
 | [死神 · 千本樱](docs/screenshots/README.md#theme-11) | [![死神 · 千本樱 · 浅色](docs/screenshots/11-bleach-senbonzakura-light.webp)](docs/screenshots/11-bleach-senbonzakura-light.webp) | [![死神 · 千本樱 · 深色](docs/screenshots/11-bleach-senbonzakura-dark.webp)](docs/screenshots/11-bleach-senbonzakura-dark.webp) |
 | [阿拉蕾 · 企鹅村 · 4 组场景](docs/screenshots/README.md#theme-18) | [![阿拉蕾 · 企鹅村 · 浅色](docs/screenshots/18-dr-slump-light.webp)](docs/screenshots/18-dr-slump-light.webp) | [![阿拉蕾 · 企鹅村 · 深色](docs/screenshots/18-dr-slump-dark.webp)](docs/screenshots/18-dr-slump-dark.webp) |
 | [小林家的龙女仆](docs/screenshots/README.md#theme-21) | [![小林家的龙女仆 · 浅色](docs/screenshots/21-dragon-maid-light.webp)](docs/screenshots/21-dragon-maid-light.webp) | [![小林家的龙女仆 · 深色](docs/screenshots/21-dragon-maid-dark.webp)](docs/screenshots/21-dragon-maid-dark.webp) |
@@ -280,7 +280,7 @@ Linux 可在安装包所在目录执行 `sha256sum -c SHA256SUMS.txt`；macOS �
 - **鬼灭之刃 · 樱庭恋歌**：樱粉 / 叶绿 / 夜梅紫。
 - **灌篮高手**：湘北红 / 球场琥珀 / 黑白，流川枫与海边球场。
 - **我的世界**：草方块绿 / 钻石青 / 土棕 / 火把琥珀，Steve、苦力怕与方块世界。
-- **魔兽世界**：辛多雷绯红 / 奥术金 / 暖羊皮纸统一阅读配色，收录血精灵、矮人、兽人战士、牛头人德鲁伊四组完整场景，主图、横幅、左下物件、文件夹、侧栏角色与语录同步切换；旧独立入口的偏好、收藏和轮换名单自动归并。
+- **魔兽世界 · 经典旧世**：辛多雷绯红 / 奥术金 / 暖羊皮纸统一阅读配色，收录血精灵、矮人、兽人战士、牛头人德鲁伊四组完整手绘场景小景，配套四族同游侧栏伙伴、古金日盾铭牌与全套 UI 表面扩展；旧独立入口的偏好、收藏和轮换名单自动归并。
 - **守望先锋**：暖白陶瓷 / 战术天蓝 / 守望琥珀橙统一阅读配色，重制国王大道闪现、花村樱下、直布罗陀整备、荣耀与守望四组独立浅深场景；主图、无人物横幅、左下物件、战术文件夹开合与四位侧栏角色（猎空、天使、温斯顿、堡垒与妮妮）同步联动，旧入口自动迁入。
 - **炉石传说**：暖羊皮纸 / 炉石法力蓝 / 旅店铜金统一阅读配色，重制旅店炉火、冰霜咏唱、冰冠王座、寻宝奇兵四组独立浅深场景；主图、无人物横幅、左下物件、文件夹开合与四位侧栏角色（哈斯、吉安娜、巫妖王、芬利爵士）同步联动，旧入口自动迁入。
 - **英雄联盟**：象牙羊皮纸 / 符文海克斯蓝 / 鎏金统一阅读配色，重制艾欧尼亚灵境、双城霓虹、德玛西亚荣光、极北炉光四组独立浅深场景；主图、无人物横幅、左下物件、海克斯文件夹开合与四位侧栏角色（阿狸、金克丝、拉克丝、布隆与魄罗）同步联动，旧版四独立入口自动迁入对应场景。
