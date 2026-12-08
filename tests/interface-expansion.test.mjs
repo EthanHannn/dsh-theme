@@ -27,9 +27,11 @@ function evaluate(js, window = {}, globals = {}) {
 }
 
 const built = evaluate(source("lib/client.js"));
-const catalog = JSON.parse(JSON.stringify(built.CATALOG.filter((entry) => [original, companion, "gundam"].includes(entry.id))));
+const catalog = JSON.parse(JSON.stringify(built.CATALOG.filter((entry) => [original, companion, "gundam", "hearthstone-jaina"].includes(entry.id))));
 const kame = catalog.find((entry) => entry.id === original);
 for (const skin of kame.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(kame.webp)";
+const hearthstone = catalog.find((entry) => entry.id === "hearthstone-jaina");
+for (const skin of hearthstone.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(hearthstone.webp)";
 const template = source("lib/client.tpl.js");
 const mockSource = (entries) => template.replace("__CATALOG__", () => JSON.stringify(entries));
 
@@ -185,6 +187,8 @@ test("生成皮肤共用新版语义词表，只有龟仙流氛围皮肤包含�
     "json-tree-hover", "json-tree-icon", "json-tree-keyword", "json-tree-number", "json-tree-property", "json-tree-punctuation", "json-tree-string",
     "bg-document-preview", "label-document-preview", "card-fill", "card-fill-hover",
   ];
+  const iconFamilies = [original, "hearthstone-jaina"];
+  const iconSkinIds = new Set(iconFamilies.flatMap((id) => [skinId(id, "light"), skinId(id, "dark")]));
   for (const skin of built.SKINS) {
     const t = skin.tokens;
     assert.deepEqual(sharedKeys(t), keys, skin.id);
@@ -192,19 +196,21 @@ test("生成皮肤共用新版语义词表，只有龟仙流氛围皮肤包含�
     assert.ok(t["--dsw-specific-guide-hero"]);
     assert.equal(t["--dsw-alias-json-tree-keyword"], t["--shiki-token-keyword"]);
     assert.equal(t["--dsw-alias-file-diff-added-marker"], t["--dsw-alias-state-success-primary"]);
-    if (![skinId(original), skinId(original, "dark")].includes(skin.id)) assert.equal(skin.icons, undefined, skin.id);
+    if (!iconSkinIds.has(skin.id)) assert.equal(skin.icons, undefined, skin.id);
   }
-  for (const mode of ["light", "dark"]) {
-    const id = skinId(original, mode);
-    const { icons } = built.SKINS.find((skin) => skin.id === id);
-    assert.deepEqual(JSON.parse(source(`themes/${id}.json`)).icons, JSON.parse(JSON.stringify(icons)));
-    assert.equal(Object.keys(icons).length, 8);
-    for (const glyph of ["new-chat-outline", "search-outline", "think-outline", "deliver-doc"]) {
-      for (const [weight, width] of [["regular", "1"], ["medium", "1.3"]]) {
-        const svg = icons[`dsw-icon-${glyph}-${weight}`];
-        assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 16 16".*<\/svg>$/);
-        assert.ok(svg.includes(`stroke-width="${width}"`) && svg.includes("currentColor"));
-        assert.doesNotMatch(svg, /<(?:script|style)\b|\sid=/i);
+  for (const familyId of iconFamilies) {
+    for (const mode of ["light", "dark"]) {
+      const id = skinId(familyId, mode);
+      const { icons } = built.SKINS.find((skin) => skin.id === id);
+      assert.deepEqual(JSON.parse(source(`themes/${id}.json`)).icons, JSON.parse(JSON.stringify(icons)));
+      assert.equal(Object.keys(icons).length, 8);
+      for (const glyph of ["new-chat-outline", "search-outline", "think-outline", "deliver-doc"]) {
+        for (const [weight, width] of [["regular", "1"], ["medium", "1.3"]]) {
+          const svg = icons[`dsw-icon-${glyph}-${weight}`];
+          assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 16 16".*<\/svg>$/);
+          assert.ok(svg.includes(`stroke-width="${width}"`) && svg.includes("currentColor"));
+          assert.doesNotMatch(svg, /<(?:script|style)\b|\sid=/i);
+        }
       }
     }
   }
@@ -516,4 +522,68 @@ test("龟仙流左上角铭牌、首页四星龙珠、格言标题、海风微�
   assert.equal(nameSlot(), undefined);
   assert.equal(r.body.dataset.dshThemesHeroHeadline, undefined);
   assert.equal(r.body.dataset.dshThemesSendIcon, undefined);
+});
+
+test("炉石传说界面扩展：符文石铭牌、四场景标语/占位语/运行色与火漆印章联动", () => {
+  const hs = "hearthstone-jaina";
+  const r = boot({ selected:{ family:hs, mode:"light", style:"vivid" }, version:8 });
+  const markSlot = () => r.slots.get("sidebar.brand.mark");
+  const heroSlot = () => r.slots.get("conversation.hero.brand.mark");
+  const frameSlot = () => r.slots.get("conversation.hero.frame");
+  const nameSlot = () => r.slots.get("sidebar.brand.name");
+  const hint = () => r.slots.get(hintSlot);
+  const readName = () => {
+    const node = nameSlot().render({});
+    return { title:node.children[0].children[0], subtitle:node.children[1]?.children[0] ?? null };
+  };
+  // 校验四套自定义图标均已生成 regular/medium
+  const vividLight = built.CATALOG.find((entry) => entry.id === hs).skins.find((s) => s.id === `${hs}-light-vivid`);
+  for (const glyph of ["new-chat-outline", "search-outline", "think-outline", "deliver-doc"]) {
+    assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-regular`], `missing ${glyph} regular`);
+    assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-medium`], `missing ${glyph} medium`);
+  }
+  assert.deepEqual(readName(), { title:"炉石传说", subtitle:"旅店炉火" });
+  const lightMark = markSlot().render({ size:24 });
+  assert.ok(decodeURIComponent(lightMark.props.src).includes("#62C7FF"));
+  assert.equal(heroSlot().render({ size:34 }).props.src, lightMark.props.src);
+  assert.equal(frameSlot().render({ hero:true, children:"body" }).children[0].type, "canvas");
+  assert.equal(frameSlot().render({ hero:false, children:"body" }).children[0], null);
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"炉火正旺，且来一局"');
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"炉石印"');
+  assert.equal(r.styles.get("--dsh-theme-seal-ink"), "#945C1C");
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#B37426");
+  assert.match(r.styles.get("--dsh-theme-send-bg"), /#3D7AC0/);
+  assert.equal(hint().meta.select({ sessionId:"s1" }), "炉火正旺，坐下来出你的下一张牌吧…");
+
+  // 切换至冰冠王座与英文模式，验证逐场景标语、运行色、占位语和铭牌联动
+  r.commands.get("scene").ui.onSelect({ id:`${hs}:frozen-throne` });
+  assert.deepEqual(readName(), { title:"炉石传说", subtitle:"冰冠王座" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"霜雪纵烈，心火不熄"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#2B5D87");
+  assert.equal(hint().meta.select({ sessionId:"s1" }), "寒风渐起，交出棘手任务，一步步拆解…");
+
+  r.locale("en");
+  assert.deepEqual(readName(), { title:"Hearthstone", subtitle:"Frozen Throne" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"Steady heart against the frost"');
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"HEARTH"');
+
+  // 切深色模式验证深色符文石、深色运行色和深色发送按钮（默认场景与冰冠王座场景）
+  r.actions.applyDraft({ family:hs, mode:"dark", style:"vivid" });
+  const darkMark = markSlot().render({ size:24 });
+  assert.notEqual(darkMark.props.src, lightMark.props.src);
+  assert.ok(decodeURIComponent(darkMark.props.src).includes("#78D2FF"));
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#E4B86B");
+  assert.match(r.styles.get("--dsh-theme-send-bg"), /#5395DC/);
+  r.commands.get("scene").ui.onSelect({ id:`${hs}:frozen-throne` });
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#69B9F0");
+
+  // 禅模式关闭后自动注销并还原
+  r.commands.get("zen").ui.run();
+  assert.equal(markSlot(), undefined);
+  assert.equal(frameSlot(), undefined);
+  assert.equal(r.body.dataset.dshThemesSendIcon, undefined);
+  r.commands.get("zen").ui.run();
+  assert.ok(markSlot() && frameSlot());
+  assert.equal(r.body.dataset.dshThemesSendIcon, "");
+  r.dispose();
 });
