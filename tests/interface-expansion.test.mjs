@@ -32,6 +32,7 @@ const kame = catalog.find((entry) => entry.id === original);
 for (const skin of kame.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(kame.webp)";
 const hearthstone = catalog.find((entry) => entry.id === "hearthstone-jaina");
 for (const skin of hearthstone.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(hearthstone.webp)";
+for (const art of hearthstone.artworks ?? []) for (const mode of ["light", "dark"]) if (art.modes?.[mode]) art.modes[mode]["--dsw-pack-wallpaper"] = `url(hearthstone-${art.id}-${mode}.webp)`;
 const wowClassic = catalog.find((entry) => entry.id === "wow-blood-elf");
 for (const skin of wowClassic.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(wow-classic.webp)";
 const template = source("lib/client.tpl.js");
@@ -538,15 +539,26 @@ test("炉石传说界面扩展：符文石铭牌、四场景标语/占位语/运
     const node = nameSlot().render({});
     return { title:node.children[0].children[0], subtitle:node.children[1]?.children[0] ?? null };
   };
-  // 校验四套自定义图标均已生成 regular/medium
-  const vividLight = built.CATALOG.find((entry) => entry.id === hs).skins.find((s) => s.id === `${hs}-light-vivid`);
+  // 校验四套自定义图标均已生成 regular/medium，且四场景浅深 WebGL 主图动效遮罩齐备
+  const hsEntry = built.CATALOG.find((entry) => entry.id === hs);
+  const vividLight = hsEntry.skins.find((s) => s.id === `${hs}-light-vivid`);
   for (const glyph of ["new-chat-outline", "search-outline", "think-outline", "deliver-doc"]) {
     assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-regular`], `missing ${glyph} regular`);
     assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-medium`], `missing ${glyph} medium`);
   }
+  for (const sceneId of ["original", "frost-arcane", "frozen-throne", "explorers"]) {
+    for (const mode of ["light", "dark"]) {
+      const spec = hsEntry.wallpaperMotion?.[sceneId]?.[mode];
+      const hasMask = typeof spec?.mask === "string"
+        ? spec.mask.startsWith("data:image/webp;base64,")
+        : Number.isInteger(spec?.mask?.$dshAsset);
+      assert.ok(hasMask, `missing motion mask ${sceneId}/${mode}`);
+    }
+  }
+  assert.equal(hsEntry.wallpaperMotion["frost-arcane"].light.floaters.length, 4);
   assert.deepEqual(readName(), { title:"炉石传说", subtitle:"旅店炉火" });
   const lightMark = markSlot().render({ size:24 });
-  assert.ok(decodeURIComponent(lightMark.props.src).includes("#62C7FF"));
+  assert.ok(decodeURIComponent(lightMark.props.src).includes("#8EF0FF"));
   assert.equal(heroSlot().render({ size:34 }).props.src, lightMark.props.src);
   assert.equal(frameSlot().render({ hero:true, children:"body" }).children[0].type, "canvas");
   assert.equal(frameSlot().render({ hero:false, children:"body" }).children[0], null);
@@ -573,7 +585,7 @@ test("炉石传说界面扩展：符文石铭牌、四场景标语/占位语/运
   r.actions.applyDraft({ family:hs, mode:"dark", style:"vivid" });
   const darkMark = markSlot().render({ size:24 });
   assert.notEqual(darkMark.props.src, lightMark.props.src);
-  assert.ok(decodeURIComponent(darkMark.props.src).includes("#78D2FF"));
+  assert.ok(decodeURIComponent(darkMark.props.src).includes("#A6F6FF"));
   assert.equal(r.styles.get("--dsh-theme-running-line"), "#E4B86B");
   assert.match(r.styles.get("--dsh-theme-send-bg"), /#5395DC/);
   r.commands.get("scene").ui.onSelect({ id:`${hs}:frozen-throne` });

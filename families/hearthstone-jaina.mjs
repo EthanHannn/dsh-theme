@@ -68,49 +68,40 @@ family.decor.deliverableSeal = {
   dark: "#E8BE72",
 };
 
-// 炉石符文石徽标：鎏金铜边、暗石底座与发光奥术蓝漩涡，浅深两套调校明度与描边。
-const hearthstoneMark = ({ rimHi, rimMid, rimDeep, rimStroke, stoneHi, stoneMid, stoneDeep, halo, swirlHi, swirlMid, swirlDeep, core }) =>
+// 炉石原生鹅卵石符文石徽标：不规则微棱石雕本体 + 雕凿明暗切面 + 发光奥术蓝漩涡，浅深双版调校对比。
+const hearthstoneMark = ({ stoneHi, stoneMid, stoneDeep, facetLight, facetShade, border, groove, swirlHi, swirlMid, core }) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">` +
   `<defs>` +
-  `<linearGradient id="rim" x1="15%" y1="10%" x2="85%" y2="90%">` +
-  `<stop offset="0%" stop-color="${rimHi}"/>` +
-  `<stop offset="52%" stop-color="${rimMid}"/>` +
-  `<stop offset="100%" stop-color="${rimDeep}"/>` +
-  `</linearGradient>` +
-  `<radialGradient id="stone" cx="42%" cy="36%" r="66%">` +
+  `<linearGradient id="st" x1="20%" y1="8%" x2="82%" y2="92%">` +
   `<stop offset="0%" stop-color="${stoneHi}"/>` +
-  `<stop offset="60%" stop-color="${stoneMid}"/>` +
+  `<stop offset="55%" stop-color="${stoneMid}"/>` +
   `<stop offset="100%" stop-color="${stoneDeep}"/>` +
-  `</radialGradient>` +
-  `<linearGradient id="swirl" x1="20%" y1="15%" x2="85%" y2="85%">` +
+  `</linearGradient>` +
+  `<linearGradient id="sw" x1="25%" y1="15%" x2="80%" y2="85%">` +
   `<stop offset="0%" stop-color="${swirlHi}"/>` +
-  `<stop offset="55%" stop-color="${swirlMid}"/>` +
-  `<stop offset="100%" stop-color="${swirlDeep}"/>` +
+  `<stop offset="100%" stop-color="${swirlMid}"/>` +
   `</linearGradient>` +
   `</defs>` +
-  `<circle cx="12" cy="12" r="10.2" fill="url(#rim)" stroke="${rimStroke}" stroke-width="1"/>` +
-  `<circle cx="12" cy="12" r="8.1" fill="url(#stone)" stroke="${rimDeep}" stroke-opacity=".75" stroke-width=".7"/>` +
-  `<circle cx="12" cy="2.9" r=".62" fill="${rimHi}" fill-opacity=".85"/>` +
-  `<circle cx="21.1" cy="12" r=".62" fill="${rimHi}" fill-opacity=".75"/>` +
-  `<circle cx="12" cy="21.1" r=".62" fill="${rimHi}" fill-opacity=".75"/>` +
-  `<circle cx="2.9" cy="12" r=".62" fill="${rimHi}" fill-opacity=".85"/>` +
-  `<path d="M12.2 12.1C12.9 11.4 13.7 12.1 13.3 13C12.7 14.2 10.7 14.1 10.2 12.7C9.5 10.7 11.1 8.8 13.4 9.1C16 9.5 16.8 12.5 15.5 14.8C14 17.3 10.2 17.6 8.1 15.5C5.9 13.3 6.2 9.4 8.8 7.5C11.1 5.9 14.4 6.1 16.3 7.9" fill="none" stroke="${halo}" stroke-opacity=".3" stroke-width="3.2" stroke-linecap="round"/>` +
-  `<path d="M12.2 12.1C12.9 11.4 13.7 12.1 13.3 13C12.7 14.2 10.7 14.1 10.2 12.7C9.5 10.7 11.1 8.8 13.4 9.1C16 9.5 16.8 12.5 15.5 14.8C14 17.3 10.2 17.6 8.1 15.5C5.9 13.3 6.2 9.4 8.8 7.5C11.1 5.9 14.4 6.1 16.3 7.9" fill="none" stroke="url(#swirl)" stroke-width="1.8" stroke-linecap="round"/>` +
-  `<circle cx="12.2" cy="12" r="1.05" fill="${core}"/>` +
+  `<path d="M12.2 1.8C16.2 1.9 19.3 4.3 20.1 8.0C20.9 11.7 19.9 16.3 17.6 19.4C15.8 21.6 13.7 22.3 11.4 22.1C8.8 21.9 6.6 20.5 5.1 18.0C3.4 15.1 3.3 10.6 4.4 7.0C5.5 3.6 8.6 1.7 12.2 1.8Z" fill="url(#st)" stroke="${border}" stroke-width="1.15" stroke-linejoin="round"/>` +
+  `<path d="M12.1 2.9C9.0 2.9 6.5 4.4 5.5 7.4C4.7 10.1 4.7 13.5 5.9 16.2L7.3 15.0C6.4 12.6 6.4 9.7 7.1 7.6C7.9 5.3 9.9 4.2 12.3 4.2Z" fill="${facetLight}" opacity=".55"/>` +
+  `<path d="M18.9 8.7C19.5 12.0 18.6 16.0 16.6 18.6C15.1 20.5 13.4 21.1 11.4 21.0L12.0 19.4C13.6 19.4 15.0 18.8 16.2 17.2C17.6 15.3 18.1 12.2 17.7 9.4Z" fill="${facetShade}" opacity=".45"/>` +
+  `<path d="M11.6 6.1C15.2 6.0 17.4 8.7 17.1 12.2C16.8 15.4 14.2 17.6 11.1 17.3C8.5 17.1 6.8 14.9 7.1 12.3C7.4 10.1 9.2 8.7 11.3 8.9C13.0 9.1 14.1 10.5 13.9 12.1C13.7 13.4 12.6 14.3 11.4 14.1C10.5 14.0 9.9 13.2 10.1 12.3C10.3 11.6 11.0 11.3 11.6 11.6" fill="none" stroke="${groove}" stroke-width="2.55" stroke-linecap="round"/>` +
+  `<path d="M11.6 6.1C15.2 6.0 17.4 8.7 17.1 12.2C16.8 15.4 14.2 17.6 11.1 17.3C8.5 17.1 6.8 14.9 7.1 12.3C7.4 10.1 9.2 8.7 11.3 8.9C13.0 9.1 14.1 10.5 13.9 12.1C13.7 13.4 12.6 14.3 11.4 14.1C10.5 14.0 9.9 13.2 10.1 12.3C10.3 11.6 11.0 11.3 11.6 11.6" fill="none" stroke="url(#sw)" stroke-width="1.5" stroke-linecap="round"/>` +
+  `<circle cx="11.6" cy="11.9" r="1.25" fill="${core}"/>` +
   `</svg>`;
 
 family.decor.brand = {
   title: { zh: "炉石传说", en: "Hearthstone" },
   mark: {
     light: hearthstoneMark({
-      rimHi: "#F6D584", rimMid: "#C98B2E", rimDeep: "#7E4E14", rimStroke: "#5E370D",
-      stoneHi: "#355078", stoneMid: "#1E2F4C", stoneDeep: "#121D31",
-      halo: "#64D4FF", swirlHi: "#DEF9FF", swirlMid: "#62C7FF", swirlDeep: "#2A7EE8", core: "#F0FCFF",
+      stoneHi: "#F2ECE0", stoneMid: "#C9C5BD", stoneDeep: "#8E909A",
+      facetLight: "#FFFFFF", facetShade: "#5D606B", border: "#3B342E",
+      groove: "#154987", swirlHi: "#8EF0FF", swirlMid: "#2A86EB", core: "#ECFDFF",
     }),
     dark: hearthstoneMark({
-      rimHi: "#FBE09B", rimMid: "#D89A3B", rimDeep: "#8C5819", rimStroke: "#6B4110",
-      stoneHi: "#3A5884", stoneMid: "#213454", stoneDeep: "#142038",
-      halo: "#7CE0FF", swirlHi: "#ECFCFF", swirlMid: "#78D2FF", swirlDeep: "#3990F4", core: "#FFFFFF",
+      stoneHi: "#F7F2E8", stoneMid: "#D4D0C8", stoneDeep: "#979BA8",
+      facetLight: "#FFFFFF", facetShade: "#636875", border: "#262B38",
+      groove: "#12427D", swirlHi: "#A6F6FF", swirlMid: "#3B9BFF", core: "#FFFFFF",
     }),
   },
 };
@@ -125,16 +116,12 @@ family.decor.hero = {
     light: {
       motes: ["#D98B2B", "#3B7BC2", "#E6B458", "#B56A20"],
       star: "#C67C22",
-      glows: ["#E8AE52", "#4B8DD6"],
       alpha: 0.42,
-      glowAlpha: 0.1,
     },
     dark: {
       motes: ["#F2BC63", "#7CC0FA", "#FFE09E", "#D98A36"],
       star: "#FFD77A",
-      glows: ["#E4A84B", "#5AA8F5"],
       alpha: 0.5,
-      glowAlpha: 0.11,
     },
   },
 };
@@ -192,12 +179,10 @@ family.artworks = [
           light: {
             motes: ["#3B79C4", "#7C64C4", "#55A6DB", "#B48BE8"],
             star: "#3A74C4",
-            glows: ["#6DA8EB", "#9B82E0"],
           },
           dark: {
             motes: ["#82C6FF", "#B79CFF", "#7CE4FF", "#E2F2FF"],
             star: "#A8E0FF",
-            glows: ["#59A4F5", "#9B7DF2"],
           },
         },
       },
@@ -244,14 +229,12 @@ family.artworks = [
             drift: "down",
             motes: ["#4F93C7", "#7FBCE0", "#A6CBE0", "#326B99"],
             star: "#2F74AD",
-            glows: ["#6CB2E0", "#95C9E8"],
             alpha: 0.44,
           },
           dark: {
             drift: "down",
             motes: ["#8FD8FF", "#C4EEFF", "#6AB6E8", "#E6F8FF"],
             star: "#B8F0FF",
-            glows: ["#58B2EB", "#8EDBFF"],
             alpha: 0.52,
           },
         },
@@ -298,12 +281,10 @@ family.artworks = [
           light: {
             motes: ["#C9862A", "#4A8A6A", "#DFB156", "#8F5F26"],
             star: "#B57322",
-            glows: ["#E4B65E", "#5A9B7B"],
           },
           dark: {
             motes: ["#F2C46D", "#8AD0A8", "#FFE29C", "#D69745"],
             star: "#FFE08A",
-            glows: ["#E6B85C", "#6CB58D"],
           },
         },
       },
@@ -333,5 +314,64 @@ family.artworks = [
     },
   },
 ];
+
+// 四场景浅/深主图的 WebGL 克制动效（对应 256×256 RGB 控制遮罩）：
+// 冷色法术通道（G <= 0.30）保持纯加色流光避免偏黄暗化；暖色炉火/烛光/提灯使用自然暖暗呼吸。
+family.wallpaperMotion = {
+  original: {
+    light: {
+      fluid: { mode: "spark", ampX: 0.0014, ampY: 0.0016, freq: 24, speed: 1.85 },
+      glowA: { mode: "beam", color: [0.46, 0.88, 1], haloColor: [0.36, 0.84, 1], period: 4.2, intensity: 1.35, dim: 0.96 },
+      glowB: { mode: "breathe", color: [0.5, 0.9, 1], period: 5.4, intensity: 0.56 },
+    },
+    dark: {
+      fluid: { mode: "flame", ampX: 0.0046, ampY: 0.0028, freq: 18, speed: 1.3 },
+      glowA: { mode: "breathe", color: [1, 0.74, 0.28], haloColor: [1, 0.48, 0.14], period: 3.8, intensity: 0.54, dim: 0.84 },
+      glowB: { mode: "breathe", color: [0.46, 0.88, 1], period: 5.2, intensity: 0.62 },
+    },
+  },
+  "frost-arcane": {
+    light: {
+      floaters: [
+        { rect: [0.40127, 0.06559, 0.45723, 0.12606], pivot: [0.42872, 0.0954], ampX: 0.0024, ampY: 0.0085, ampRot: 0.032, speed: 1.05, phase: 0, glowSpeed: 1.65 },
+        { rect: [0.68004, 0.18825, 0.73284, 0.24191], pivot: [0.70591, 0.21465], ampX: 0.0026, ampY: 0.0088, ampRot: -0.03, speed: 0.94, phase: 1.7, glowSpeed: 1.65 },
+        { rect: [0.81837, 0.55622, 0.92186, 0.66695], pivot: [0.86959, 0.61116], ampX: 0.0026, ampY: 0.0095, ampRot: 0.026, speed: 0.88, phase: 3.3, glowSpeed: 1.65 },
+        { rect: [0.79197, 0.77939, 0.868, 0.82368], pivot: [0.82946, 0.80111], ampX: 0.0024, ampY: 0.0082, ampRot: -0.028, speed: 1.12, phase: 4.8, glowSpeed: 1.65 },
+      ],
+      fluid: { mode: "sway", ampX: 0.0038, ampY: 0.0026, freq: 15, speed: 0.95 },
+      glowA: { mode: "beam", color: [0.56, 0.92, 1], haloColor: [0.42, 0.86, 1], period: 3.8, intensity: 1.35, dim: 0.96 },
+      glowB: { mode: "breathe", color: [0.62, 0.94, 1], period: 5, intensity: 0.56 },
+    },
+    dark: {
+      fluid: { mode: "sway", ampX: 0.0034, ampY: 0.002, freq: 18, speed: 1.25 },
+      glowA: { mode: "breathe", color: [1, 0.84, 0.38], haloColor: [1, 0.62, 0.18], period: 3.2, intensity: 0.6, dim: 0.84 },
+      glowB: { mode: "breathe", color: [0.46, 0.88, 1], period: 5, intensity: 0.58 },
+    },
+  },
+  "frozen-throne": {
+    light: {
+      fluid: { mode: "sway", ampX: 0.0036, ampY: 0.0018, freq: 15, speed: 0.9 },
+      glowA: { mode: "beam", color: [0.55, 0.94, 1], haloColor: [0.38, 0.86, 1], period: 3.6, intensity: 1.45, dim: 0.96 },
+      glowB: { mode: "breathe", color: [0.58, 0.96, 1], period: 4.8, intensity: 0.72 },
+    },
+    dark: {
+      fluid: { mode: "sway", ampX: 0.0046, ampY: 0.0032, freq: 17, speed: 1.35 },
+      glowA: { mode: "beam", color: [0.48, 0.94, 1], haloColor: [0.34, 0.86, 1], period: 3.4, intensity: 1.45, dim: 0.96 },
+      glowB: { mode: "breathe", color: [0.56, 0.94, 1], period: 5.2, intensity: 0.52 },
+    },
+  },
+  explorers: {
+    light: {
+      fluid: { mode: "sway", ampX: 0.0038, ampY: 0.002, freq: 15, speed: 1.05 },
+      glowA: { mode: "breathe", color: [1, 0.88, 0.46], haloColor: [1, 0.7, 0.24], period: 4.2, intensity: 0.52, dim: 0.88 },
+      glowB: { mode: "breathe", color: [0.48, 0.9, 1], period: 5.4, intensity: 0.58 },
+    },
+    dark: {
+      fluid: { mode: "flame", ampX: 0.0028, ampY: 0.002, freq: 20, speed: 1.45 },
+      glowA: { mode: "breathe", color: [1, 0.82, 0.36], haloColor: [1, 0.58, 0.16], period: 3.6, intensity: 0.62, dim: 0.84 },
+      glowB: { mode: "breathe", color: [1, 0.9, 0.52], period: 5.4, intensity: 0.56 },
+    },
+  },
+};
 
 export default family;
