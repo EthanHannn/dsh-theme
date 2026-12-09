@@ -46,34 +46,29 @@ family.decor.deliverableSeal = {
   dark: "#F0C65E",
 };
 
-// 艾泽拉斯古金日盾纹章：鎏金铆钉外环 + 绯红暗釉盾盘 + 圣光星辉盾徽，浅深双版保证铭牌与纸面高对比。
-const azerothMark = ({ rimHi, rimMid, rimDeep, rimStroke, bgHi, bgMid, bgDeep, crestHi, crestMid, gem }) =>
+// 艾泽拉斯鎏金绯红鸢形纹章盾牌：尖底中世纪盾徽实体轮廓 + 双面绯红暗釉 + 圣光星辉翠玉核，浅深双版保证铭牌与纸面高对比。
+const azerothMark = ({ rimHi, rimMid, rimDeep, rimStroke, bgLeft, bgRight, crestHi, crestMid, gem }) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">` +
   `<defs>` +
-  `<linearGradient id="rim" x1="12%" y1="10%" x2="88%" y2="90%">` +
+  `<linearGradient id="rm" x1="12%" y1="8%" x2="88%" y2="92%">` +
   `<stop offset="0%" stop-color="${rimHi}"/>` +
   `<stop offset="52%" stop-color="${rimMid}"/>` +
   `<stop offset="100%" stop-color="${rimDeep}"/>` +
   `</linearGradient>` +
-  `<radialGradient id="disc" cx="42%" cy="34%" r="68%">` +
-  `<stop offset="0%" stop-color="${bgHi}"/>` +
-  `<stop offset="60%" stop-color="${bgMid}"/>` +
-  `<stop offset="100%" stop-color="${bgDeep}"/>` +
-  `</radialGradient>` +
-  `<linearGradient id="crest" x1="20%" y1="10%" x2="80%" y2="90%">` +
+  `<linearGradient id="cr" x1="20%" y1="10%" x2="80%" y2="90%">` +
   `<stop offset="0%" stop-color="${crestHi}"/>` +
   `<stop offset="100%" stop-color="${crestMid}"/>` +
   `</linearGradient>` +
   `</defs>` +
-  `<circle cx="12" cy="12" r="10.2" fill="url(#rim)" stroke="${rimStroke}" stroke-width="1"/>` +
-  `<circle cx="12" cy="12" r="8.1" fill="url(#disc)" stroke="${rimDeep}" stroke-opacity=".75" stroke-width=".65"/>` +
+  `<path d="M12 1.7L20.6 4.7V11.2C20.6 16.5 17.0 20.3 12 22.3C7.0 20.3 3.4 16.5 3.4 11.2V4.7L12 1.7Z" fill="url(#rm)" stroke="${rimStroke}" stroke-width="1.05" stroke-linejoin="round"/>` +
+  `<path d="M12 3.8L5.3 6.1V11.2C5.3 15.3 8.1 18.4 12 20.1V3.8Z" fill="${bgLeft}"/>` +
+  `<path d="M12 3.8L18.7 6.1V11.2C18.7 15.3 15.9 18.4 12 20.1V3.8Z" fill="${bgRight}"/>` +
+  `<path d="M12 3.8L18.7 6.1V11.2C18.7 15.3 15.9 18.4 12 20.1C8.1 18.4 5.3 15.3 5.3 11.2V6.1L12 3.8Z" fill="none" stroke="${rimDeep}" stroke-opacity=".8" stroke-width=".65"/>` +
   `<circle cx="12" cy="2.9" r=".6" fill="${rimHi}"/>` +
-  `<circle cx="21.1" cy="12" r=".6" fill="${rimHi}"/>` +
-  `<circle cx="12" cy="21.1" r=".6" fill="${rimHi}"/>` +
-  `<circle cx="2.9" cy="12" r=".6" fill="${rimHi}"/>` +
-  `<path d="M12 5.4L17.2 7.5V11.8C17.2 15.1 14.9 17.6 12 18.8C9.1 17.6 6.8 15.1 6.8 11.8V7.5L12 5.4Z" fill="none" stroke="url(#crest)" stroke-width="1.35" stroke-linejoin="round"/>` +
-  `<path d="M12 7.5L13.1 10.6L16.1 11.7L13.1 12.8L12 15.9L10.9 12.8L7.9 11.7L10.9 10.6Z" fill="url(#crest)"/>` +
-  `<circle cx="12" cy="11.7" r="1.25" fill="${gem}" stroke="${bgDeep}" stroke-width=".4"/>` +
+  `<circle cx="6.2" cy="4.9" r=".5" fill="${rimHi}"/>` +
+  `<circle cx="17.8" cy="4.9" r=".5" fill="${rimHi}"/>` +
+  `<path d="M12 6.0L13.55 10.1L17.4 11.5L13.55 12.9L12 17.4L10.45 12.9L6.6 11.5L10.45 10.1Z" fill="url(#cr)"/>` +
+  `<circle cx="12" cy="11.5" r="1.55" fill="${gem}" stroke="${bgRight}" stroke-width=".55"/>` +
   `</svg>`;
 
 family.decor.brand = {
@@ -81,14 +76,12 @@ family.decor.brand = {
   subtitle: { zh: "经典旧世", en: "Classic Azeroth" },
   mark: {
     light: azerothMark({
-      rimHi: "#F8DF98", rimMid: "#CC9432", rimDeep: "#7E5313", rimStroke: "#4D2C0A",
-      bgHi: "#8E293A", bgMid: "#5D1828", bgDeep: "#360D18",
-      crestHi: "#FFF6D8", crestMid: "#F2C45A", gem: "#6CE09C",
+      rimHi: "#FAE29B", rimMid: "#CC9432", rimDeep: "#7E5313", rimStroke: "#482809",
+      bgLeft: "#8A2637", bgRight: "#4E1321", crestHi: "#FFF8DC", crestMid: "#F2C45A", gem: "#6CE09C",
     }),
     dark: azerothMark({
-      rimHi: "#FDE7AB", rimMid: "#DBA33E", rimDeep: "#8E5E18", rimStroke: "#5E380E",
-      bgHi: "#A63246", bgMid: "#6D1D30", bgDeep: "#3D101C",
-      crestHi: "#FFFFFF", crestMid: "#FAD06C", gem: "#7EF0AD",
+      rimHi: "#FDE9AE", rimMid: "#DCA43F", rimDeep: "#8D5E18", rimStroke: "#4E2B0A",
+      bgLeft: "#9D2E42", bgRight: "#5A1626", crestHi: "#FFFFFF", crestMid: "#FAD06C", gem: "#80F2B0",
     }),
   },
 };
