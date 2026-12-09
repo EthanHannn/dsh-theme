@@ -27,7 +27,7 @@ function evaluate(js, window = {}, globals = {}) {
 }
 
 const built = evaluate(source("lib/client.js"));
-const catalog = JSON.parse(JSON.stringify(built.CATALOG.filter((entry) => [original, companion, "gundam", "hearthstone-jaina", "wow-blood-elf"].includes(entry.id))));
+const catalog = JSON.parse(JSON.stringify(built.CATALOG.filter((entry) => [original, companion, "gundam", "hearthstone-jaina", "conan-ensemble", "wow-northrend-expedition", "wow-blood-elf", "makima", "overwatch-tracer"].includes(entry.id))));
 const kame = catalog.find((entry) => entry.id === original);
 for (const skin of kame.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(kame.webp)";
 const hearthstone = catalog.find((entry) => entry.id === "hearthstone-jaina");
@@ -35,6 +35,14 @@ for (const skin of hearthstone.skins) skin.tokens["--dsw-pack-wallpaper"] = "url
 for (const art of hearthstone.artworks ?? []) for (const mode of ["light", "dark"]) if (art.modes?.[mode]) art.modes[mode]["--dsw-pack-wallpaper"] = `url(hearthstone-${art.id}-${mode}.webp)`;
 const wowClassic = catalog.find((entry) => entry.id === "wow-blood-elf");
 for (const skin of wowClassic.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(wow-classic.webp)";
+const conanEnsemble = catalog.find((entry) => entry.id === "conan-ensemble");
+for (const skin of conanEnsemble.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(conan-ensemble.webp)";
+const northrend = catalog.find((entry) => entry.id === "wow-northrend-expedition");
+for (const skin of northrend.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(northrend.webp)";
+const makima = catalog.find((entry) => entry.id === "makima");
+for (const skin of makima.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(makima.webp)";
+const overwatch = catalog.find((entry) => entry.id === "overwatch-tracer");
+for (const skin of overwatch.skins) skin.tokens["--dsw-pack-wallpaper"] = "url(overwatch.webp)";
 const template = source("lib/client.tpl.js");
 const mockSource = (entries) => template.replace("__CATALOG__", () => JSON.stringify(entries));
 
@@ -190,7 +198,7 @@ test("生成皮肤共用新版语义词表，只有龟仙流氛围皮肤包含�
     "json-tree-hover", "json-tree-icon", "json-tree-keyword", "json-tree-number", "json-tree-property", "json-tree-punctuation", "json-tree-string",
     "bg-document-preview", "label-document-preview", "card-fill", "card-fill-hover",
   ];
-  const iconFamilies = [original, "hearthstone-jaina", "wow-blood-elf"];
+  const iconFamilies = [original, "hearthstone-jaina", "conan-ensemble", "wow-northrend-expedition", "wow-blood-elf", "makima", "overwatch-tracer"];
   const iconSkinIds = new Set(iconFamilies.flatMap((id) => [skinId(id, "light"), skinId(id, "dark")]));
   for (const skin of built.SKINS) {
     const t = skin.tokens;
@@ -663,6 +671,270 @@ test("魔兽世界经典四族界面扩展：日盾铭牌、四场景标语/占�
   assert.match(r.styles.get("--dsh-theme-send-bg"), /#D9A443/);
   r.commands.get("scene").ui.onSelect({ id:`${wow}:tauren` });
   assert.equal(r.styles.get("--dsh-theme-running-line"), "#6ED8B4");
+
+  // 禅模式关闭后自动注销并还原
+  r.commands.get("zen").ui.run();
+  assert.equal(markSlot(), undefined);
+  assert.equal(frameSlot(), undefined);
+  assert.equal(r.body.dataset.dshThemesSendIcon, undefined);
+  r.commands.get("zen").ui.run();
+  assert.ok(markSlot() && frameSlot());
+  assert.equal(r.body.dataset.dshThemesSendIcon, "");
+  r.dispose();
+});
+
+test("名侦探柯南米花协奏界面扩展：钥匙孔铭牌、四场景标语/占位语/运行色与米花案卷印章联动", () => {
+  const cn = "conan-ensemble";
+  const r = boot({ selected:{ family:cn, mode:"light", style:"vivid" }, version:8 });
+  const markSlot = () => r.slots.get("sidebar.brand.mark");
+  const heroSlot = () => r.slots.get("conversation.hero.brand.mark");
+  const frameSlot = () => r.slots.get("conversation.hero.frame");
+  const nameSlot = () => r.slots.get("sidebar.brand.name");
+  const hint = () => r.slots.get(hintSlot);
+  const readName = () => {
+    const node = nameSlot().render({});
+    return { title:node.children[0].children[0], subtitle:node.children[1]?.children[0] ?? null };
+  };
+  const vividLight = built.CATALOG.find((entry) => entry.id === cn).skins.find((s) => s.id === `${cn}-light-vivid`);
+  for (const glyph of ["new-chat-outline", "search-outline", "think-outline", "deliver-doc"]) {
+    assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-regular`], `missing ${glyph} regular`);
+    assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-medium`], `missing ${glyph} medium`);
+  }
+  assert.deepEqual(readName(), { title:"名侦探柯南", subtitle:"米花协奏 · 钟楼线索" });
+  const lightMark = markSlot().render({ size:24 });
+  assert.ok(decodeURIComponent(lightMark.props.src).includes("#F24B61"));
+  assert.equal(heroSlot().render({ size:34 }).props.src, lightMark.props.src);
+  assert.equal(frameSlot().render({ hero:true, children:"body" }).children[0].type, "canvas");
+  assert.equal(frameSlot().render({ hero:false, children:"body" }).children[0], null);
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"抽丝剥茧，真相自现"');
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"米花案卷"');
+  assert.equal(r.styles.get("--dsh-theme-seal-ink"), "#9A3749");
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#365B8D");
+  assert.match(r.styles.get("--dsh-theme-send-bg"), /#3E6CA6/);
+  assert.equal(hint().meta.select({ sessionId:"s1" }), "摊开案卷与线索，写下今天要破解的难题…");
+
+  r.commands.get("scene").ui.onSelect({ id:`${cn}:window-deduction` });
+  assert.deepEqual(readName(), { title:"名侦探柯南", subtitle:"米花协奏 · 窗边暗号" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"灯下细推，密语成章"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#8B5E34");
+
+  r.commands.get("scene").ui.onSelect({ id:`${cn}:rain-alley` });
+  assert.deepEqual(readName(), { title:"名侦探柯南", subtitle:"米花协奏 · 雨巷取证" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"微雨寻踪，不遗毫厘"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#356699");
+
+  r.commands.get("scene").ui.onSelect({ id:`${cn}:rooftop-faceoff` });
+  assert.deepEqual(readName(), { title:"名侦探柯南", subtitle:"米花协奏 · 天台追踪" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"月下交锋，步步先机"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#3D588A");
+
+  r.locale("en");
+  assert.deepEqual(readName(), { title:"Detective Conan", subtitle:"Beika Ensemble · Rooftop Pursuit" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"Moonlit pursuit, one step ahead"');
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"BEIKA"');
+
+  r.actions.applyDraft({ family:cn, mode:"dark", style:"vivid" });
+  const darkMark = markSlot().render({ size:24 });
+  assert.notEqual(darkMark.props.src, lightMark.props.src);
+  assert.ok(decodeURIComponent(darkMark.props.src).includes("#FF667B"));
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#8FB9F0");
+  assert.match(r.styles.get("--dsh-theme-send-bg"), /#568AD0/);
+  r.dispose();
+});
+
+test("魔兽世界诺森德纪行界面扩展：冰冠霜冠铭牌、四场景标语/占位语/运行色与诺森德印联动", () => {
+  const nr = "wow-northrend-expedition";
+  const r = boot({ selected:{ family:nr, mode:"light", style:"vivid" }, version:8 });
+  const markSlot = () => r.slots.get("sidebar.brand.mark");
+  const heroSlot = () => r.slots.get("conversation.hero.brand.mark");
+  const frameSlot = () => r.slots.get("conversation.hero.frame");
+  const nameSlot = () => r.slots.get("sidebar.brand.name");
+  const hint = () => r.slots.get(hintSlot);
+  const readName = () => {
+    const node = nameSlot().render({});
+    return { title:node.children[0].children[0], subtitle:node.children[1]?.children[0] ?? null };
+  };
+  const vividLight = built.CATALOG.find((entry) => entry.id === nr).skins.find((s) => s.id === `${nr}-light-vivid`);
+  for (const glyph of ["new-chat-outline", "search-outline", "think-outline", "deliver-doc"]) {
+    assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-regular`], `missing ${glyph} regular`);
+    assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-medium`], `missing ${glyph} medium`);
+  }
+  assert.deepEqual(readName(), { title:"魔兽世界", subtitle:"诺森德纪行 · 灰熊林驿" });
+  const lightMark = markSlot().render({ size:24 });
+  assert.ok(decodeURIComponent(lightMark.props.src).includes("#36A8F0"));
+  assert.equal(heroSlot().render({ size:34 }).props.src, lightMark.props.src);
+  assert.equal(frameSlot().render({ hero:true, children:"body" }).children[0].type, "canvas");
+  assert.equal(frameSlot().render({ hero:false, children:"body" }).children[0], null);
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"雪林映火，远途可期"');
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"诺森德印"');
+  assert.equal(r.styles.get("--dsh-theme-seal-ink"), "#234E73");
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#2F665E");
+  assert.match(r.styles.get("--dsh-theme-send-bg"), /#2E6A9E/);
+  assert.equal(hint().meta.select({ sessionId:"s1" }), "摊开诺森德地图，今天打算从哪一站启程…");
+
+  r.commands.get("scene").ui.onSelect({ id:`${nr}:wyrmrest-sanctum` });
+  assert.deepEqual(readName(), { title:"魔兽世界", subtitle:"诺森德纪行 · 龙眠圣殿" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"龙焰长明，守护生机"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#B33E36");
+
+  r.commands.get("scene").ui.onSelect({ id:`${nr}:ulduar-observatory` });
+  assert.deepEqual(readName(), { title:"魔兽世界", subtitle:"诺森德纪行 · 奥杜尔星厅" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"星轨流转，洞察万物"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#3C62A8");
+
+  r.commands.get("scene").ui.onSelect({ id:`${nr}:icecrown-watch` });
+  assert.deepEqual(readName(), { title:"魔兽世界", subtitle:"诺森德纪行 · 冰冠霜望" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"凛霜在侧，步履从容"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#265A8C");
+
+  r.locale("en");
+  assert.deepEqual(readName(), { title:"World of Warcraft", subtitle:"Northrend Expedition · Icecrown Citadel Watch" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"Calm steps through the frost"');
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"NORTHREND"');
+
+  r.actions.applyDraft({ family:nr, mode:"dark", style:"vivid" });
+  const darkMark = markSlot().render({ size:24 });
+  assert.notEqual(darkMark.props.src, lightMark.props.src);
+  assert.ok(decodeURIComponent(darkMark.props.src).includes("#5CC6FF"));
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#6FDCC0");
+  assert.match(r.styles.get("--dsh-theme-send-bg"), /#4B95D6/);
+  r.dispose();
+});
+
+test("电锯人玛奇玛界面扩展：圈纹眼铭牌、四场景标语/占位语/运行色与特异四课印章联动", () => {
+  const mkm = "makima";
+  const r = boot({ selected:{ family:mkm, mode:"light", style:"vivid" }, version:8 });
+  const markSlot = () => r.slots.get("sidebar.brand.mark");
+  const heroSlot = () => r.slots.get("conversation.hero.brand.mark");
+  const frameSlot = () => r.slots.get("conversation.hero.frame");
+  const nameSlot = () => r.slots.get("sidebar.brand.name");
+  const hint = () => r.slots.get(hintSlot);
+  const readName = () => {
+    const node = nameSlot().render({});
+    return { title:node.children[0].children[0], subtitle:node.children[1]?.children[0] ?? null };
+  };
+  const vividLight = built.CATALOG.find((entry) => entry.id === mkm).skins.find((s) => s.id === `${mkm}-light-vivid`);
+  for (const glyph of ["new-chat-outline", "search-outline", "think-outline", "deliver-doc"]) {
+    assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-regular`], `missing ${glyph} regular`);
+    assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-medium`], `missing ${glyph} medium`);
+  }
+  assert.deepEqual(readName(), { title:"电锯人", subtitle:"玛奇玛 · 神社密令" });
+  const lightMark = markSlot().render({ size:24 });
+  assert.ok(decodeURIComponent(lightMark.props.src).includes("#E8B63E"));
+  assert.equal(heroSlot().render({ size:34 }).props.src, lightMark.props.src);
+  assert.equal(frameSlot().render({ hero:true, children:"body" }).children[0].type, "canvas");
+  assert.equal(frameSlot().render({ hero:false, children:"body" }).children[0], null);
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"静默落子，万物入掌"');
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"特异四课"');
+  assert.equal(r.styles.get("--dsh-theme-seal-ink"), "#833C38");
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#973F3D");
+  assert.match(r.styles.get("--dsh-theme-send-bg"), /#A37B2B/);
+  assert.equal(hint().meta.select({ sessionId:"s1" }), "京都晨雾渐起，把此刻要交代的事说清楚吧…");
+
+  // 切换至公安日程、与犬相伴、电影之约及英文模式
+  r.commands.get("scene").ui.onSelect({ id:`${mkm}:office` });
+  assert.deepEqual(readName(), { title:"电锯人", subtitle:"玛奇玛 · 公安日程" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"晨光阅卷，井然有度"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#806022");
+  assert.equal(hint().meta.select({ sessionId:"s1" }), "咖啡刚泡好，把今天的报告和日程放桌上吧…");
+
+  r.commands.get("scene").ui.onSelect({ id:`${mkm}:dogs` });
+  assert.deepEqual(readName(), { title:"电锯人", subtitle:"玛奇玛 · 与犬相伴" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"秋风暖阳，步履从容"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#9E6435");
+
+  r.commands.get("scene").ui.onSelect({ id:`${mkm}:cinema` });
+  assert.deepEqual(readName(), { title:"电锯人", subtitle:"玛奇玛 · 电影之约" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"银幕微光，片刻余温"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#8C3B47");
+
+  r.locale("en");
+  assert.deepEqual(readName(), { title:"Chainsaw Man", subtitle:"Makima · A Date at the Movies" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"Silver screen, lingering warmth"');
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"DIV. 4"');
+
+  // 切深色模式验证深色圈纹眼徽标、深色运行色与发送按钮
+  r.actions.applyDraft({ family:mkm, mode:"dark", style:"vivid" });
+  const darkMark = markSlot().render({ size:24 });
+  assert.notEqual(darkMark.props.src, lightMark.props.src);
+  assert.ok(decodeURIComponent(darkMark.props.src).includes("#F5C64E"));
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#E7A09A");
+  assert.match(r.styles.get("--dsh-theme-send-bg"), /#E2BE74/);
+  r.commands.get("scene").ui.onSelect({ id:`${mkm}:cinema` });
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#D9929E");
+
+  // 禅模式关闭后自动注销并还原
+  r.commands.get("zen").ui.run();
+  assert.equal(markSlot(), undefined);
+  assert.equal(frameSlot(), undefined);
+  assert.equal(r.body.dataset.dshThemesSendIcon, undefined);
+  r.commands.get("zen").ui.run();
+  assert.ok(markSlot() && frameSlot());
+  assert.equal(r.body.dataset.dshThemesSendIcon, "");
+  r.dispose();
+});
+
+test("守望先锋界面扩展：折翼双人字徽标、四场景标语/占位语/运行色与守望档案印章联动", () => {
+  const ow = "overwatch-tracer";
+  const r = boot({ selected:{ family:ow, mode:"light", style:"vivid" }, version:8 });
+  const markSlot = () => r.slots.get("sidebar.brand.mark");
+  const heroSlot = () => r.slots.get("conversation.hero.brand.mark");
+  const frameSlot = () => r.slots.get("conversation.hero.frame");
+  const nameSlot = () => r.slots.get("sidebar.brand.name");
+  const hint = () => r.slots.get(hintSlot);
+  const readName = () => {
+    const node = nameSlot().render({});
+    return { title:node.children[0].children[0], subtitle:node.children[1]?.children[0] ?? null };
+  };
+  const vividLight = built.CATALOG.find((entry) => entry.id === ow).skins.find((s) => s.id === `${ow}-light-vivid`);
+  for (const glyph of ["new-chat-outline", "search-outline", "think-outline", "deliver-doc"]) {
+    assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-regular`], `missing ${glyph} regular`);
+    assert.ok(vividLight.icons?.[`dsw-icon-${glyph}-medium`], `missing ${glyph} medium`);
+  }
+  assert.deepEqual(readName(), { title:"守望先锋", subtitle:"英雄集结 · 国王大道闪现" });
+  const lightMark = markSlot().render({ size:24 });
+  assert.ok(decodeURIComponent(lightMark.props.src).includes("#FFB443"));
+  assert.equal(heroSlot().render({ size:34 }).props.src, lightMark.props.src);
+  assert.equal(frameSlot().render({ hero:true, children:"body" }).children[0].type, "canvas");
+  assert.equal(frameSlot().render({ hero:false, children:"body" }).children[0], null);
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"时空闪现，即刻驰援"');
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"守望档案"');
+  assert.equal(r.styles.get("--dsh-theme-seal-ink"), "#9E5313");
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#C46312");
+  assert.match(r.styles.get("--dsh-theme-send-bg"), /#E3841C/);
+  assert.equal(hint().meta.select({ sessionId:"s1" }), "国王大道的钟声刚敲响，说说现在要冲刺哪项任务…");
+
+  // 切换至花村樱下、直布罗陀整备、荣耀与守望及英文模式
+  r.commands.get("scene").ui.onSelect({ id:`${ow}:hanamura-blossoms` });
+  assert.deepEqual(readName(), { title:"守望先锋", subtitle:"英雄集结 · 花村樱下" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"落樱听风，守护相随"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#C45B7A");
+  assert.equal(hint().meta.select({ sessionId:"s1" }), "花村樱风正静，把需要细心梳理的事交给这里吧…");
+
+  r.commands.get("scene").ui.onSelect({ id:`${ow}:watchpoint-gibraltar` });
+  assert.deepEqual(readName(), { title:"守望先锋", subtitle:"英雄集结 · 直布罗陀整备" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"星图校定，整备启航"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#2A6196");
+
+  r.commands.get("scene").ui.onSelect({ id:`${ow}:honor-and-watch` });
+  assert.deepEqual(readName(), { title:"守望先锋", subtitle:"英雄集结 · 荣耀与守望" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"举盾同行，荣光常在"');
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#B87E1A");
+
+  r.locale("en");
+  assert.deepEqual(readName(), { title:"Overwatch", subtitle:"Heroes Assemble · Honor and Watch" });
+  assert.equal(r.styles.get("--dsh-theme-hero-headline"), '"Shield raised, honor unbroken"');
+  assert.equal(r.styles.get("--dsh-theme-seal-text"), '"OVERWATCH"');
+
+  // 切深色模式验证深色折翼双人字徽标、深色运行色与发送按钮
+  r.actions.applyDraft({ family:ow, mode:"dark", style:"vivid" });
+  const darkMark = markSlot().render({ size:24 });
+  assert.notEqual(darkMark.props.src, lightMark.props.src);
+  assert.ok(decodeURIComponent(darkMark.props.src).includes("#FFC561"));
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#F5A345");
+  assert.match(r.styles.get("--dsh-theme-send-bg"), /#F5A345/);
+  r.commands.get("scene").ui.onSelect({ id:`${ow}:honor-and-watch` });
+  assert.equal(r.styles.get("--dsh-theme-running-line"), "#F4C252");
 
   // 禅模式关闭后自动注销并还原
   r.commands.get("zen").ui.run();
